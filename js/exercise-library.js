@@ -78,34 +78,75 @@ function store() {
   return L;
 }
 const use = n => window.claude && typeof window.claude.use === 'function' ? Promise.resolve(window.claude.use(n)).catch(() => null) : Promise.resolve(null);
-let remote = null, shared = false, writing = false, dirty = false, sent = '', uploads = null;
+/* Two ways to store: the W Legends server (Cloudflare, see functions/ and DEPLOY.md) when the app is served from it,
+   otherwise Claude's own storage when the app runs inside Claude. Opened as a plain file, it saves in this browser only. */
+const KEYNAME = 'wl-coach-key';
+const getKey = () => { try { return localStorage.getItem(KEYNAME) || ''; } catch (e) { return ''; } };
+const api = (path, opt = {}) => fetch('/api/' + path, { ...opt, cache: 'no-store', headers: { ...(opt.headers || {}), 'X-Coach-Key': getKey() } });
+const serverP = (/^https?:$/.test(location.protocol) ? fetch('/api/health', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => j && j.ok && j.media ? j : null) : Promise.resolve(null)).catch(() => null);
+let server = null, remote = null, shared = false, writing = false, dirty = false, sent = '', uploads = null, keyBad = false;
 const pack = () => { const L = store(), o = {}; for (const k in EMPTY()) o[k] = L[k]; return o; };
 async function push() {
-  if (!remote) return; if (writing) { dirty = true; return; }
+  if (!(server ? getKey() : remote)) return; if (writing) { dirty = true; return; }
   const body = JSON.stringify(pack()); if (body === sent) return;
   writing = true;
-  try { await remote.set(JSON.parse(body)); shared = true; sent = body; } catch (e) { if (e && e.code !== 'unavailable') { remote = null; shared = false; } }
+  try {
+    if (server) { const r = await api('library', { method: 'PUT', headers: { 'content-type': 'application/json' }, body }); if (r.status === 401) { keyBad = true; uploads = false; listeners.forEach(f => f()); throw 0; } if (!r.ok) throw 0; }
+    else await remote.set(JSON.parse(body));
+    shared = true; sent = body;
+  } catch (e) { if (!server && e && e.code !== 'unavailable') { remote = null; shared = false; } }
   writing = false; if (dirty) { dirty = false; push(); }
 }
 const saveLocal = () => W().save();
 function persist() { saveLocal(); push(); }
 const listeners = [];
-use('db').then(db => {
-  if (!db) return; let ref; try { ref = db.doc('lib/coach'); } catch (e) { return; }
-  remote = ref;
-  ref.onSnapshot(snap => {
-    if (!snap || !snap.exists || (snap.metadata && snap.metadata.hasPendingWrites)) return;
-    const d = snap.data() || {}, e = EMPTY(), next = {}; shared = true;
-    for (const k in e) next[k] = Array.isArray(e[k]) ? (Array.isArray(d[k]) ? d[k] : []) : (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k]) ? d[k] : {});
-    sent = JSON.stringify(next); if (sent === JSON.stringify(pack())) return;
-    Object.assign(store(), copy(next)); saveLocal(); listeners.forEach(f => f());
-  }, () => { remote = null; shared = false; });
+function apply(d) {
+  const e = EMPTY(), next = {};
+  for (const k in e) next[k] = Array.isArray(e[k]) ? (Array.isArray(d[k]) ? d[k] : []) : (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k]) ? d[k] : {});
+  sent = JSON.stringify(next); if (sent === JSON.stringify(pack())) return;
+  Object.assign(store(), copy(next)); saveLocal(); listeners.forEach(f => f());
+}
+async function pull() { try { const r = await fetch('/api/library', { cache: 'no-store' }); if (!r.ok) return; const d = await r.json(); shared = true; if (d && Object.keys(d).length) apply(d); else if (getKey()) push(); } catch (e) {} }
+const assetsP = serverP.then(s => {
+  if (s) {
+    server = s; uploads = !!getKey(); pull();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !writing) pull(); });
+    listeners.forEach(f => f()); return null;
+  }
+  use('db').then(db => {
+    if (!db) return; let ref; try { ref = db.doc('lib/coach'); } catch (e) { return; }
+    remote = ref;
+    ref.onSnapshot(snap => { if (!snap || !snap.exists || (snap.metadata && snap.metadata.hasPendingWrites)) return; shared = true; apply(snap.data() || {}); }, () => { remote = null; shared = false; });
+  });
+  return use('assets').then(a => { uploads = !!a; listeners.forEach(f => f()); return a; });
 });
-const assetsP = use('assets'); assetsP.then(a => { uploads = !!a; listeners.forEach(f => f()); });
+/** Save the coach key on this device and check it with the server. Resolves true when it works. */
+async function setKey(k) {
+  try { if (k) localStorage.setItem(KEYNAME, k); else localStorage.removeItem(KEYNAME); } catch (e) {}
+  if (!server) return false;
+  let good = false; try { good = (await api('auth')).ok; } catch (e) {}
+  keyBad = !good && !!k; uploads = good; if (good) push(); listeners.forEach(f => f()); return good;
+}
+/* one stored file: an uploaded clip or image. Returns {path} on the server, {id} inside Claude. */
+async function putFile(file, kind) {
+  if (server) {
+    if (!getKey()) throw 'key';
+    const r = await api('upload?kind=' + kind, { method: 'POST', headers: { 'content-type': file.type || (kind === 'thumbs' ? 'image/jpeg' : 'video/mp4') }, body: file });
+    if (r.status === 401) { keyBad = true; uploads = false; throw 'key'; }
+    if (!r.ok) throw 0; const j = await r.json(); if (!j || !/^(clips|thumbs)\//.test(j.path || '')) throw 0; return { path: j.path };
+  }
+  const A = await assetsP; if (!A) throw 'off'; const r = await A.upload(file); if (!r || !r.id) throw 0; return { id: String(r.id) };
+}
+function dropFile(v) {
+  if (!v) return;
+  if (v.path && server) api('media/' + v.path, { method: 'DELETE' }).catch(() => {});
+  else if (v.id) assetsP.then(A => { if (A) A.delete(v.id).catch(() => {}); });
+}
 
 /* ---------- exercises ---------- */
 function media(v) {
   if (!v || typeof v !== 'object') return '';
+  if (typeof v.path === 'string' && /^(clips|thumbs)\/[A-Za-z0-9-]+\.[a-z0-9]{1,5}$/.test(v.path)) return '/api/media/' + v.path;
   if (typeof v.id === 'string' && /^[^\s"'<>\\/]+$/.test(v.id)) return '/_blob/' + v.id;
   if (typeof v.link === 'string' && /^https:\/\//i.test(v.link)) return v.link;
   return typeof v.data === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(v.data) ? v.data : '';
@@ -140,11 +181,11 @@ function saveExercise(d, id) {
   else { id = key(rec.name); if (L.hidden[id]) { delete L.hidden[id]; L.edits[id] = rec; } else if (BASE.some(b => b.id === id) || L.custom.some(c => rawCustom(c).id === id)) id = uid('e'); if (!L.edits[id]) L.custom.unshift({ id, ...rec }); }
   persist(); return id;
 }
-function clearMedia(L, id) { for (const k of ['vids', 'thumbs']) { const v = L[k][id]; delete L[k][id]; if (v && v.id) assetsP.then(A => { if (A) A.delete(v.id).catch(() => {}); }); } if (W().db.thumbsLocal) delete W().db.thumbsLocal[id]; }
+function clearMedia(L, id) { for (const k of ['vids', 'thumbs']) { const v = L[k][id]; delete L[k][id]; dropFile(v); } if (W().db.thumbsLocal) delete W().db.thumbsLocal[id]; }
 function deleteExercise(id) { const L = store(), n = L.custom.length; L.custom = L.custom.filter(c => rawCustom(c).id !== id); if (L.custom.length === n) L.hidden[id] = 1; delete L.edits[id]; delete L.favs[id]; clearMedia(L, id); persist(); }
 function toggleFav(id) { const L = store(); if (L.favs[id]) delete L.favs[id]; else L.favs[id] = 1; persist(); return !!L.favs[id]; }
-function setLink(id, url) { const L = store(), old = L.vids[id]; L.vids[id] = { link: url }; if (old && old.id) assetsP.then(A => { if (A) A.delete(old.id).catch(() => {}); }); persist(); }
-function clearVideo(id) { const L = store(), v = L.vids[id]; delete L.vids[id]; if (v && v.id) assetsP.then(A => { if (A) A.delete(v.id).catch(() => {}); }); persist(); }
+function setLink(id, url) { const L = store(), old = L.vids[id]; L.vids[id] = { link: url }; dropFile(old); persist(); }
+function clearVideo(id) { const L = store(), v = L.vids[id]; delete L.vids[id]; dropFile(v); persist(); }
 /* a still from the clip, for the thumbnail */
 function frame(file) {
   return new Promise(res => {
@@ -154,27 +195,26 @@ function frame(file) {
     setTimeout(() => { if (!done) { done = true; end(null); } }, 6000); v.src = url;
   });
 }
-const LIMIT = 20 * 1024 * 1024;
+const limit = () => (server ? 100 : 20) * 1024 * 1024, limitMB = () => limit() / 1048576;
+const why = (e, name) => e === 'key' ? 'Your coach key is missing or wrong. Enter it at the top of the Exercise library.' : e === 'off' ? 'Uploads are not open in this view. Paste a link instead.' : `${name} did not upload. Check that the file is a video and try again.`;
 /** Upload a demo clip for an exercise and take its thumbnail from the clip. Resolves '' or the reason it failed. */
 async function uploadVideo(id, file) {
   const x = exercise(id), name = x ? x.name : file.name;
-  if (file.size > LIMIT) return `${file.name} is ${Math.round(file.size / 1048576)} MB. The limit is 20 MB a clip, so trim it or export it at 720p.`;
-  const A = await assetsP; if (!A) return 'Uploads are not open in this view. Paste a link instead.';
+  if (file.size > limit()) return `${file.name} is ${Math.round(file.size / 1048576)} MB. The limit is ${limitMB()} MB a clip, so trim it or export it at 1080p or 720p.`;
   try {
-    const r = await A.upload(file); if (!r || !r.id) throw 0;
-    const L = store(), old = L.vids[id]; L.vids[id] = { id: String(r.id) }; if (old && old.id && old.id !== r.id) A.delete(old.id).catch(() => {});
-    if (!L.thumbs[id]) { const still = await frame(file); if (still) { try { const t = await A.upload(still); if (t && t.id) L.thumbs[id] = { id: String(t.id) }; } catch (e) {} } }
+    const f = await putFile(file, 'clips'), L = store(), old = L.vids[id]; L.vids[id] = f; dropFile(old);
+    if (!L.thumbs[id]) { const still = await frame(file); if (still) { try { L.thumbs[id] = await putFile(still, 'thumbs'); } catch (e) {} } }
     persist(); return '';
-  } catch (e) { return `${name} did not upload. Check that the file is a video and try again.`; }
+  } catch (e) { return why(e, name); }
 }
 /** Set the thumbnail from an image file. Uploads it when uploads are open, otherwise keeps a small copy in this browser. */
 async function uploadThumb(id, file, shrink) {
-  const A = await assetsP, L = store();
+  const L = store();
   try {
-    if (A) { const r = await A.upload(file); if (!r || !r.id) throw 0; const old = L.thumbs[id]; L.thumbs[id] = { id: String(r.id) }; if (old && old.id) A.delete(old.id).catch(() => {}); persist(); return ''; }
+    if (uploads) { const f = await putFile(file, 'thumbs'), old = L.thumbs[id]; L.thumbs[id] = f; dropFile(old); persist(); return ''; }
     if (!shrink) return 'Uploads are not open in this view.';
     (W().db.thumbsLocal = W().db.thumbsLocal || {})[id] = { data: await shrink(file) }; saveLocal(); return '';
-  } catch (e) { return 'That image could not be opened.'; }
+  } catch (e) { return e === 'key' || e === 'off' ? why(e) : 'That image could not be opened.'; }
 }
 
 /* ---------- workouts ---------- */
@@ -267,8 +307,8 @@ function saveAsTemplate(w) { const t = cloneWorkout(upgrade(w)); t.updated = W()
 function deleteTemplate(id) { const L = store(); L.workouts = L.workouts.filter(t => t.id !== id); persist(); }
 const touchTemplate = t => { t.updated = W().today(); };
 
-window.WLD = { MUSCLES, GEAR, PATTERNS, LEVELS, SECTIONS, key, uid, store, persist, saveLocal, onChange: f => listeners.push(f), isShared: () => shared, canUpload: () => uploads,
-  exercises, exercise, byName, search, saveExercise, deleteExercise, toggleFav, setLink, clearVideo, uploadVideo, uploadThumb, LIMIT,
+window.WLD = { MUSCLES, GEAR, PATTERNS, LEVELS, SECTIONS, key, uid, store, persist, saveLocal, onChange: f => listeners.push(f), isShared: () => shared, canUpload: () => uploads, onServer: () => !!server, hasKey: () => !!getKey(), keyBad: () => keyBad, setKey, limitMB,
+  exercises, exercise, byName, search, saveExercise, deleteExercise, toggleFav, setLink, clearVideo, uploadVideo, uploadThumb,
   setRow, fmt, rxOf, toSets, newItem, newWorkout, upgrade, normalize, cloneWorkout, blocks, labels, link, unlink, move, step, dupItem, dupBlock, removeItems, swap, addSection, removeSection,
   templates, saveAsTemplate, deleteTemplate, touchTemplate };
 })();

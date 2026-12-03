@@ -8,6 +8,7 @@ const X = window.WLX, D = window.WLD; if (!X || !D) return;
 const W = () => window.WL, esc = v => W().esc(v), $id = id => document.getElementById(id), first = n => W().first(n);
 const opts = (map, cur) => Object.entries(map).map(([k, l]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${l}</option>`).join('');
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
+const isFile = u => /^\/(_blob|api\/media)\//.test(u || '');
 
 /* ---------- state ---------- */
 let ed = null;                       /* the workout being edited: {kind:'day', i} or {kind:'tpl', id} */
@@ -28,7 +29,7 @@ const meta = x => [D.MUSCLES[x.muscle], D.GEAR[x.equipment], D.PATTERNS[x.patter
 const thumb = x => x && x.thumbUrl ? `<img class="wb-thumb" src="${esc(x.thumbUrl)}" alt="" loading="lazy">` : `<span class="wb-thumb wb-nothumb" aria-hidden="true">${x && x.videoUrl ? 'Video' : ''}</span>`;
 const more = (n, cap2) => n > cap2 ? `<p class="soft small" style="padding:10px 0">Showing ${cap2} of ${n}. Search or filter to narrow it down.</p>` : '';
 function watch(x) {
-  if (!x || !x.videoUrl) return; if (!x.videoUrl.startsWith('/_blob/')) return window.open(x.videoUrl, '_blank', 'noopener');
+  if (!x || !x.videoUrl) return; if (!isFile(x.videoUrl)) return window.open(x.videoUrl, '_blank', 'noopener');
   document.querySelectorAll('.ev-box').forEach(b => b.remove());
   const box = document.createElement('div'); box.className = 'ev-box'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', x.name + ' demo');
   box.innerHTML = `<video src="${esc(x.videoUrl)}" controls playsinline loop></video><div class="ev-box-bar"><span class="small"><strong>${esc(x.name)}</strong>${x.cues ? ' · ' + esc(x.cues) : ''}</span><span class="x-cta"><button class="btn" type="button" data-ev="close">Close</button></span></div>`;
@@ -44,11 +45,16 @@ function libRows() {
     <div class="wb-lname"><strong>${esc(x.name)}</strong><p class="soft small">${meta(x)}${x.custom ? ' · yours' : ''} · ${x.videoUrl ? 'video ready' : 'no video yet'}</p></div>
     <div class="chips">${x.videoUrl ? '<button class="chip" type="button" data-wb="watch">Watch</button>' : ''}${D.canUpload() ? `<label class="chip pb-file"><input type="file" accept="video/*" data-wbup="1" ${busy ? 'disabled' : ''}>${x.videoUrl ? 'Replace clip' : 'Upload clip'}</label>` : ''}<button class="chip" type="button" data-wb="editex">Edit</button><button class="chip" type="button" data-wb="delex">Delete</button></div></div>`).join('') || '<p class="empty">Nothing matches. Clear a filter, or add it.</p>') + more(list.length, 60);
 }
+/* on the W Legends server, uploads need the coach key, entered once per device */
+function keyForm() {
+  if (!D.onServer() || (D.canUpload() && !D.keyBad())) return D.onServer() ? '<p class="soft small" style="margin-bottom:6px">Uploads are on for this device. <button class="x-link" type="button" data-wb="forgetkey">Sign this device out of uploads</button></p>' : '';
+  return `<form data-wbx="key" class="wb-key"><div class="field" style="margin:0"><label for="wbKey">${D.keyBad() ? 'That coach key did not work. Try again.' : 'Coach key, to turn on uploads on this device'}</label><input id="wbKey" type="password" required autocomplete="current-password" maxlength="200"></div><button class="btn" type="submit">Turn on uploads</button></form>`;
+}
 function library() {
   const A = D.exercises(), up = D.canUpload();
   return `<div class="card wb-lib"><div class="head" style="margin-bottom:10px"><div><p class="soft small">${A.length} exercises · ${A.filter(x => x.videoUrl).length} with a video · ${A.filter(x => x.favorite).length} favorites</p><h2>Exercise library</h2></div><button class="btn" type="button" data-wb="newex">Add exercise</button></div>
-    ${up ? `<div class="pb-bulk"><label class="btn ghost pb-file"><input type="file" id="wbBulk" accept="video/*" multiple ${busy ? 'disabled' : ''}>${busy ? 'Uploading' : 'Upload many clips at once'}</label><span class="soft small">Name each file after its exercise, like <strong>back squat.mp4</strong>, and it attaches itself. 20 MB a clip. The thumbnail comes from the clip.</span></div>` : `<p class="small" style="margin-bottom:12px">${up === false ? 'Clip uploads open when you are in the portal as its owner or an editor. Until then, paste a video link in any exercise.' : 'Checking whether uploads are open.'}</p>`}
-    <p class="small" role="status" style="min-height:1.3em;margin-bottom:8px">${esc(lmsg)}</p>${filters(F, 'f')}<div id="wbLib" class="pb-lib">${libRows()}</div>
+    ${up ? `<div class="pb-bulk"><label class="btn ghost pb-file"><input type="file" id="wbBulk" accept="video/*" multiple ${busy ? 'disabled' : ''}>${busy ? 'Uploading' : 'Upload many clips at once'}</label><span class="soft small">Name each file after its exercise, like <strong>back squat.mp4</strong>, and it attaches itself. ${D.limitMB()} MB a clip. The thumbnail comes from the clip.</span></div>` : (D.onServer() ? '' : `<p class="small" style="margin-bottom:12px">${up === false ? 'Clip uploads open when you are in the portal as its owner or an editor. Until then, paste a video link in any exercise.' : 'Checking whether uploads are open.'}</p>`)}
+    ${keyForm()}<p class="small" role="status" style="min-height:1.3em;margin-bottom:8px">${esc(lmsg)}</p>${filters(F, 'f')}<div id="wbLib" class="pb-lib">${libRows()}</div>
     <p class="soft small" style="margin-top:12px">${D.isShared() ? 'Saved in the portal for every coach and client.' : 'Saved in this browser.'} Clients see the video, cues and your notes inside their session.</p></div>`;
 }
 function openForm(id, name) {
@@ -60,9 +66,9 @@ function openForm(id, name) {
     <fieldset><legend>Secondary muscles</legend><div class="opts">${Object.entries(D.MUSCLES).map(([k, l]) => `<label class="opt"><input type="checkbox" name="xS" value="${k}" ${v.secondary.includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></fieldset>
     <div class="field"><label for="xC">Coaching cues</label><textarea id="xC" maxlength="600" placeholder="Brace. Knees track over toes. Drive the floor away.">${esc(v.cues)}</textarea></div>
     <div class="field"><label for="xX">Common mistakes</label><textarea id="xX" maxlength="600" placeholder="Heels lifting. Chest dropping out of the hole.">${esc(v.mistakes)}</textarea></div>
-    <fieldset><legend>Demo video</legend>${v.videoUrl ? `<p class="small" style="margin-bottom:8px">${v.videoUrl.startsWith('/_blob/') ? 'A clip is uploaded.' : 'A link is saved.'} Adding a new one replaces it. <label class="opt" style="display:inline-flex;margin-left:8px"><input type="checkbox" id="xRm">Remove it</label></p>` : ''}
-      ${D.canUpload() ? '<div class="field"><label for="xV">Upload a clip, 20 MB or less</label><input id="xV" type="file" accept="video/*"></div>' : '<p class="soft small" style="margin-bottom:8px">Clip uploads open when you are in the portal as its owner or an editor.</p>'}
-      <div class="field"><label for="xL">Or paste a video link</label><input id="xL" type="url" placeholder="https://" value="${esc(v.videoUrl && !v.videoUrl.startsWith('/_blob/') ? v.videoUrl : '')}"></div>
+    <fieldset><legend>Demo video</legend>${v.videoUrl ? `<p class="small" style="margin-bottom:8px">${isFile(v.videoUrl) ? 'A clip is uploaded.' : 'A link is saved.'} Adding a new one replaces it. <label class="opt" style="display:inline-flex;margin-left:8px"><input type="checkbox" id="xRm">Remove it</label></p>` : ''}
+      ${D.canUpload() ? '<div class="field"><label for="xV">Upload a clip, ${D.limitMB()} MB or less</label><input id="xV" type="file" accept="video/*"></div>' : (D.onServer() ? '<p class="soft small" style="margin-bottom:8px">Enter your coach key in the Exercise library to turn on uploads.</p>' : '<p class="soft small" style="margin-bottom:8px">Clip uploads open when you are in the portal as its owner or an editor.</p>')}
+      <div class="field"><label for="xL">Or paste a video link</label><input id="xL" type="url" placeholder="https://" value="${esc(v.videoUrl && !isFile(v.videoUrl) ? v.videoUrl : '')}"></div>
       <div class="field"><label for="xT">Thumbnail image. Leave empty and it comes from the clip.</label><input id="xT" type="file" accept="image/*"></div></fieldset>
     <p class="small" role="status" id="xMsg" style="min-height:1.3em"></p><div class="x-cta"><button class="btn" type="submit">Save exercise</button><button class="btn ghost" type="button" data-wb="closebox">Cancel</button></div></form>`, x ? 'Edit exercise' : 'Add exercise');
   $id('xN').focus();
@@ -184,6 +190,7 @@ document.addEventListener('click', e => {
   if (k === 'favf') { const S = b.dataset.p === 'f' ? F : P; S.fav = !S.fav; if (S === F) return R(); const s = $id('wbSheet'); if (s) s.innerHTML = pickBody(); return; }
   if (k === 'pickadd') return choose(D.exercise(b.dataset.id));
   if (k === 'newex') return openForm(null);
+  if (k === 'forgetkey') { D.setKey(''); return R(); }
   const lrow = b.closest('.wb-lrow');
   if (lrow) {
     const id = lrow.dataset.id, x = D.exercise(id);
@@ -285,6 +292,7 @@ document.addEventListener('submit', async e => {
   const f = e.target.closest('form[data-wbx]'); if (!f) return;
   e.preventDefault(); if (!f.reportValidity() || !coach()) return;
   const k = f.dataset.wbx, c = W().coachClient, w = cur();
+  if (k === 'key') { const good = await D.setKey($id('wbKey').value.trim()); lmsg = good ? 'Uploads are on for this device.' : ''; W().render(); return W().toast(good ? 'Uploads on' : 'That key did not work'); }
   if (k === 'newwk') { const t = D.newWorkout($id('nwN').value.trim(), $id('nwT').value.trim(), +$id('nwM').value || ''); t.updated = W().today(); D.templates().unshift(t); D.persist(); openEd({ kind: 'tpl', id: t.id }); W().render(); toEditor(); return openPick('add'); }
   if (k === 'week' && c && c.program) { const L = D.store(), name = $id('pbTpl').value.trim(); L.templates = L.templates.filter(t => t.name !== name).concat({ id: D.uid('t'), name, days: JSON.parse(JSON.stringify(c.program.days)) }); D.persist(); W().render(); return W().toast('Week saved'); }
   if (k === 'sec' && w) { const name = D.addSection(w, $id('wbSec').value || $id('wbSecName').value); if (!name) return W().toast('Name the section first'); commit(w); return W().render(); }
@@ -319,5 +327,5 @@ const prevAfter = X.after;
 X.after = (tab, c) => { prevAfter(tab, c); if (tab !== 'coach') closeBox(); };
 D.onChange(() => { if (document.querySelector('.wb-lib, .wb-ed, .wb-day, .wb-trow, .tr-session')) W().render(); });
 const lookup = name => D.byName(name);
-window.WLB = { video(name) { const x = lookup(name); return x && x.videoUrl ? (x.videoUrl.startsWith('/_blob/') ? { src: x.videoUrl } : { link: x.videoUrl }) : null; }, cues(name) { const x = lookup(name); return x ? x.cues : ''; } };
+window.WLB = { video(name) { const x = lookup(name); return x && x.videoUrl ? (isFile(x.videoUrl) ? { src: x.videoUrl } : { link: x.videoUrl }) : null; }, cues(name) { const x = lookup(name); return x ? x.cues : ''; } };
 })();
