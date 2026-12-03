@@ -84,10 +84,10 @@ const KEYNAME = 'wl-coach-key';
 const getKey = () => { try { return localStorage.getItem(KEYNAME) || ''; } catch (e) { return ''; } };
 const api = (path, opt = {}) => fetch('/api/' + path, { ...opt, cache: 'no-store', headers: { ...(opt.headers || {}), 'X-Coach-Key': getKey() } });
 const serverP = (/^https?:$/.test(location.protocol) ? fetch('/api/health', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => j && j.ok && j.media ? j : null) : Promise.resolve(null)).catch(() => null);
-let server = null, remote = null, shared = false, writing = false, dirty = false, sent = '', uploads = null, keyBad = false;
+let server = null, coachSession = false, remote = null, shared = false, writing = false, dirty = false, sent = '', uploads = null, keyBad = false;
 const pack = () => { const L = store(), o = {}; for (const k in EMPTY()) o[k] = L[k]; return o; };
 async function push() {
-  if (!(server ? getKey() : remote)) return; if (writing) { dirty = true; return; }
+  if (!(server ? getKey() || coachSession : remote)) return; if (writing) { dirty = true; return; }
   const body = JSON.stringify(pack()); if (body === sent) return;
   writing = true;
   try {
@@ -125,12 +125,12 @@ async function setKey(k) {
   try { if (k) localStorage.setItem(KEYNAME, k); else localStorage.removeItem(KEYNAME); } catch (e) {}
   if (!server) return false;
   let good = false; try { good = (await api('auth')).ok; } catch (e) {}
-  keyBad = !good && !!k; uploads = good; if (good) push(); listeners.forEach(f => f()); return good;
+  keyBad = !good && !!k; uploads = good || coachSession; if (good) push(); listeners.forEach(f => f()); return good;
 }
 /* one stored file: an uploaded clip or image. Returns {path} on the server, {id} inside Claude. */
 async function putFile(file, kind) {
   if (server) {
-    if (!getKey()) throw 'key';
+    if (!getKey() && !coachSession) throw 'key';
     const r = await api('upload?kind=' + kind, { method: 'POST', headers: { 'content-type': file.type || (kind === 'thumbs' ? 'image/jpeg' : 'video/mp4') }, body: file });
     if (r.status === 401) { keyBad = true; uploads = false; throw 'key'; }
     if (!r.ok) throw 0; const j = await r.json(); if (!j || !/^(clips|thumbs)\//.test(j.path || '')) throw 0; return { path: j.path };
@@ -307,7 +307,7 @@ function saveAsTemplate(w) { const t = cloneWorkout(upgrade(w)); t.updated = W()
 function deleteTemplate(id) { const L = store(); L.workouts = L.workouts.filter(t => t.id !== id); persist(); }
 const touchTemplate = t => { t.updated = W().today(); };
 
-window.WLD = { MUSCLES, GEAR, PATTERNS, LEVELS, SECTIONS, key, uid, store, persist, saveLocal, onChange: f => listeners.push(f), isShared: () => shared, canUpload: () => uploads, onServer: () => !!server, hasKey: () => !!getKey(), keyBad: () => keyBad, setKey, limitMB,
+window.WLD = { MUSCLES, GEAR, PATTERNS, LEVELS, SECTIONS, key, uid, store, persist, saveLocal, onChange: f => listeners.push(f), isShared: () => shared, canUpload: () => uploads, viaSession: () => coachSession && !getKey(), coachSignedIn(f) { coachSession = !!f; if (server) { uploads = coachSession || !!getKey(); if (f) push(); listeners.forEach(fn => fn()); } }, onServer: () => !!server, hasKey: () => !!getKey(), keyBad: () => keyBad, setKey, limitMB,
   exercises, exercise, byName, search, saveExercise, deleteExercise, toggleFav, setLink, clearVideo, uploadVideo, uploadThumb,
   setRow, fmt, rxOf, toSets, newItem, newWorkout, upgrade, normalize, cloneWorkout, blocks, labels, link, unlink, move, step, dupItem, dupBlock, removeItems, swap, addSection, removeSection,
   templates, saveAsTemplate, deleteTemplate, touchTemplate };

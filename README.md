@@ -4,7 +4,9 @@ The W Legends client and coach app. Plain HTML, CSS and JavaScript, no build ste
 
 ## Run it
 
-Double-click `public/index.html`, or open a terminal in `public/` and run `python3 -m http.server 8000`, then go to http://localhost:8000. Demo logins (password `legend`):
+**Live:** https://wlegendsapp.christiancastanofitness.workers.dev. People sign up with Become a W Legend. Coaches are the emails in `COACH_EMAILS` in `wrangler.jsonc`.
+
+**Offline demo:** double-click `public/index.html`. With no server it runs as the old demo, saving in that browser. Demo logins (password `legend`):
 
 - jordan@thewlegends.demo (client)
 - maya@thewlegends.demo (client)
@@ -35,7 +37,7 @@ Double-click `public/index.html`, or open a terminal in `public/` and run `pytho
 
 This started as a prototype inside Claude, so a few things still need a real backend:
 
-1. **Accounts and data.** Everything saves in the browser (`localStorage`, key `wl-portal-demo-v2`). Logins are demo only.
+1. **Accounts and data** are done on Cloudflare: D1 database `wlegends-db` holds accounts, sessions, client records and shared coach data (`src/api/accounts.js`, `src/api/data.js`). Not built yet: password reset by email.
 2. **Video uploads and the shared exercise library** are done for Cloudflare: see DEPLOY.md. All of it runs through `public/js/exercise-library.js` and `src/api/`. Opened as a plain file, the library saves in that browser only.
 3. **Photo food logging, label reading, recipe builder, weekly note drafts.** These call `window.claude.use("sample")`. Outside Claude they hide. Swap in the Claude API through your own server.
 4. **Food values** are a starter table from USDA reference numbers, not a live lookup. FoodData Central has a free API.

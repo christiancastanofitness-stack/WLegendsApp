@@ -265,7 +265,38 @@ const SEED = () => {
 
 let db;
 try { db = JSON.parse(localStorage.getItem(KEY)) || SEED(); } catch (e) { db = SEED(); }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
+/* Two ways to run. Opened as a file or inside Claude, it is the demo and saves in this browser.
+   Served from the W Legends server, people have real accounts and everything saves to the server (see src/api). */
+let SERVER = false, me = null, sentC = {}, sentS = {}, syncT = 0, syncing = false, again = false;
+const SHARED = ['events', 'gallery', 'recipes', 'supps'];
+const api = (path, o = {}) => fetch('/api/' + path, { cache: 'no-store', credentials: 'same-origin', ...o, headers: { 'content-type': 'application/json', ...(o.headers || {}) } });
+const save = () => { if (SERVER) { clearTimeout(syncT); syncT = setTimeout(sync, 600); return; } try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
+async function sync() {
+  if (!me) return; if (syncing) { again = true; return; } syncing = true;
+  try {
+    for (const c of me.role === 'coach' ? db.clients : db.clients.filter(c => c.id === me.id)) {
+      const b = JSON.stringify(c); if (sentC[c.id] === b) continue;
+      const r = await api('client/' + encodeURIComponent(c.id), { method: 'PUT', body: b });
+      if (r.status === 401) { signedOut(); break; } if (!r.ok) throw 0; sentC[c.id] = b;
+    }
+    if (me && me.role === 'coach') { const out = {}; let any = false; for (const k of SHARED) { const b = JSON.stringify(db[k] ?? null); if (sentS[k] !== b) { out[k] = db[k] ?? null; any = true; } }
+      if (any) { const r = await api('shared', { method: 'PUT', body: JSON.stringify(out) }); if (!r.ok) throw 0; for (const k in out) sentS[k] = JSON.stringify(out[k]); } }
+  } catch (e) { toast('Not saved yet. Check your connection.'); clearTimeout(syncT); syncT = setTimeout(sync, 5000); }
+  syncing = false; if (again) { again = false; sync(); }
+}
+function load(st) {
+  me = st.me; const lib = db && db.lib;
+  db = { clients: st.clients || (st.client ? [st.client] : []), ...(st.shared || {}) }; if (lib) db.lib = lib;
+  sentC = {}; db.clients.forEach(c => { sentC[c.id] = JSON.stringify(c); }); sentS = {}; SHARED.forEach(k => { sentS[k] = JSON.stringify(db[k] ?? null); });
+  if (me.role === 'coach') { COACH.name = me.name; COACH.email = me.email; }
+}
+function enterAs() {
+  if (window.WLD && WLD.coachSignedIn) WLD.coachSignedIn(me.role === 'coach');
+  if (me.role === 'coach') { user = { coach: true }; tab = 'coach'; return enter(); }
+  if (!db.clients.some(c => c.id === me.id)) { db.clients.push({ id: me.id, name: me.name, email: me.email, since: today(), trainer: 'Christian Castano', intake: { done: today(), parq: [0,0,0,0,0,0], injuries: [], consent: { data: 1 } }, assess: null, program: null, metrics: [], prs: [], workouts: [], notes: [], sessions: [], photos: [] }); save(); }
+  user = { coach: false, id: me.id }; tab = 'train'; enter();
+}
+function signedOut() { me = null; user = null; previewing = false; if (window.WLD && WLD.coachSignedIn) WLD.coachSignedIn(false); const lib = db.lib; db = { clients: [] }; if (lib) db.lib = lib; sentC = {}; sentS = {}; show('login'); $('#pw').value = ''; window.scrollTo(0, 0); }
 
 let user = null, current = null, tab = 'train', metric = 'w', previewing = false, coachClient = null, tool = 'program';
 const bgv = $('#bgvid'); bgv.muted = true;
@@ -284,15 +315,22 @@ window.WL = { get db() { return db; }, get user() { return user; }, get current(
 const creds = [['Jordan Reyes, client', 'jordan@thewlegends.demo'], ['Maya Chen, client', 'maya@thewlegends.demo'], ['Christian, coach view', COACH.email]];
 $('#credList').innerHTML = creds.map(([n, e]) => `<button type="button" data-e="${esc(e)}"><span>${esc(n)}</span><span>${esc(e)}</span></button>`).join('');
 $('#credList').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('#em').value = b.dataset.e; $('#pw').value = 'legend'; $('#loginErr').hidden = true; });
-$('#loginForm').addEventListener('submit', e => {
+$('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   const em = $('#em').value.trim().toLowerCase(), pw = $('#pw').value;
+  if (SERVER) {
+    const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; $('#loginErr').hidden = true;
+    try { const r = await api('login', { method: 'POST', body: JSON.stringify({ email: em, password: pw }) }); if (!r.ok) throw r.status;
+      const s = await api('state'); if (!s.ok) throw 0; load(await s.json()); $('#pw').value = ''; enterAs(); }
+    catch (x) { $('#loginErr').textContent = x === 401 ? "That email and password don't match." : 'Could not reach the server. Try again.'; $('#loginErr').hidden = false; }
+    btn.disabled = false; return;
+  }
   if (em === COACH.email && pw === COACH.pass) { user = { coach: true }; tab = 'coach'; return enter(); }
   const c = db.clients.find(c => c.email.toLowerCase() === em && c.pass === pw);
   if (!c) { $('#loginErr').hidden = false; return; }
   user = { coach: false, id: c.id }; tab = 'train'; enter();
 });
-$('#signOut').addEventListener('click', () => { user = null; previewing = false; show('login'); $('#pw').value = ''; window.scrollTo(0, 0); });
+$('#signOut').addEventListener('click', () => { if (SERVER) { clearTimeout(syncT); sync().finally(() => { api('logout', { method: 'POST', body: '{}' }).catch(() => {}); signedOut(); }); return; } user = null; previewing = false; show('login'); $('#pw').value = ''; window.scrollTo(0, 0); });
 $('#backCoach').addEventListener('click', () => { previewing = false; tab = 'coach'; enter(); });
 
 function enter() {
@@ -345,7 +383,7 @@ function renderIntake() {
       <label class="opt"><input type="checkbox" name="c_data" ${iq.consent.data ? 'checked' : ''} required>W Legends coaches can store and see my answers and results to coach me. Required.</label>
       <label class="opt"><input type="checkbox" name="c_voice" ${iq.consent.voice ? 'checked' : ''}>My coach can record session audio so AI can write my training log. Audio is deleted after the summary.</label>
       <label class="opt"><input type="checkbox" name="c_photos" ${iq.consent.photos ? 'checked' : ''}>I want to keep private progress photos in my profile.</label></div></fieldset>
-      <p class="small soft">In this prototype nothing leaves your browser.</p>`
+      <p class="small soft">${SERVER ? 'Your answers save to your private W Legends profile. Only you and your coaches see them.' : 'In this prototype nothing leaves your browser.'}</p>`
   ][s]();
   $('#intake').innerHTML = `<p class="soft">Client intake · Step ${s + 1} of ${ISTEPS.length}</p><h1 style="margin-top:6px">${ISTEPS[s]}</h1><div class="steps">${ISTEPS.map((_, i) => `<i class="${i <= s ? 'on' : ''}"></i>`).join('')}</div>
     <form id="iform" novalidate>${body}<div style="display:flex;gap:12px;margin-top:8px"><button class="btn" type="submit">${s === ISTEPS.length - 1 ? 'Create my profile' : 'Continue'}</button></div></form>`;
@@ -356,10 +394,32 @@ $('#intake').addEventListener('submit', e => {
   const fdta = new FormData(f);
   for (const [k, v] of fdta.entries()) if (!/^pq\d|^inj$|^c_/.test(k)) iq[k] = v;
   if (istep === 2) { iq.parq = PARQ.map((_, i) => +fdta.get('pq' + i)); iq.injuries = fdta.getAll('inj'); }
-  if (istep === 0 && (db.clients.some(c => c.email.toLowerCase() === iq.email.toLowerCase()) || iq.email.toLowerCase() === COACH.email)) { toast('That email already has a profile'); return; }
+  if (istep === 0 && SERVER) {
+    if (iq.checked !== iq.email.toLowerCase()) {
+      api('check-email', { method: 'POST', body: JSON.stringify({ email: iq.email }) }).then(r => r.json()).then(j => {
+        if (j.error) return toast(j.error);
+        if (j.exists) return toast('That email already has a profile. Sign in instead.');
+        if (j.coach) return coachSignup();
+        iq.checked = iq.email.toLowerCase(); istep++; renderIntake(); window.scrollTo(0, 0);
+      }).catch(() => toast('Could not reach the server. Try again.'));
+      return;
+    }
+  } else if (istep === 0 && (db.clients.some(c => c.email.toLowerCase() === iq.email.toLowerCase()) || iq.email.toLowerCase() === COACH.email)) { toast('That email already has a profile'); return; }
   if (istep === 5) {
     iq.consent = { data: fdta.get('c_data') ? 1 : 0, voice: fdta.get('c_voice') ? 1 : 0, photos: fdta.get('c_photos') ? 1 : 0 };
-    const id = 'c' + Date.now(), { name, email, pass, ...rest } = iq;
+    const { name, email, pass, checked, ...rest } = iq;
+    if (SERVER) {
+      const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+      api('signup', { method: 'POST', body: JSON.stringify({ name, email, password: pass }) }).then(async r => {
+        const j = await r.json().catch(() => ({})); if (!r.ok) { btn.disabled = false; return toast(j.error || 'Could not create your profile. Try again.'); }
+        load({ me: j.me, client: null, shared: {} });
+        db.clients.push({ id: me.id, name, email: email.toLowerCase(), since: today(), trainer: COACH.name, intake: { ...rest, days: +rest.days, done: today() }, assess: null, program: null, metrics: [], prs: [], workouts: [], notes: [], sessions: [], photos: [] });
+        save(); toast('Profile created'); enterAs();
+        api('state').then(r => r.ok && r.json()).then(st => { if (st && st.shared) { Object.assign(db, st.shared); SHARED.forEach(k => { sentS[k] = JSON.stringify(db[k] ?? null); }); render(); } }).catch(() => {});
+      }).catch(() => { btn.disabled = false; toast('Could not reach the server. Try again.'); });
+      return;
+    }
+    const id = 'c' + Date.now();
     db.clients.push({ id, name, email: email.toLowerCase(), pass, since: today(), trainer: COACH.name, intake: { ...rest, days: +rest.days, done: today() }, assess: null, program: null, metrics: [], prs: [], workouts: [], notes: [], sessions: [], photos: [] });
     save(); user = { coach: false, id }; tab = 'train'; toast('Profile created'); return enter();
   }
@@ -511,7 +571,13 @@ function coachView() {
   if (!coachClient || !db.clients.find(c => c.id === coachClient)) coachClient = db.clients[0]?.id;
   const c = db.clients.find(c => c.id === coachClient);
   const pick = `<div class="head"><div><p class="soft">Coach view</p><h1>Your Legends</h1></div><div class="chips" id="pick">${db.clients.map(x => `<button class="chip" type="button" data-id="${esc(x.id)}" aria-pressed="${x.id === coachClient}">${esc(x.name)}</button>`).join('')}</div></div>`;
-  if (!c) return pick;
+  if (!c) {
+    /* no clients yet: the library and templates still work */
+    const T = [['tpl', 'Workout templates'], ['exlib', 'Exercise library'], ...((window.WLX || {}).tools || []).filter(t => ['voice'].includes(t[0]))], V = (window.WLX || {}).toolViews || {};
+    if (!T.some(t => t[0] === tool)) tool = 'exlib';
+    return pick + `<div class="card"><h2>No clients yet</h2><p class="soft" style="margin-top:8px">When someone taps Become a W Legend and finishes the intake, they show up here. Meanwhile, build your library and templates.</p></div>
+      <div class="sub" id="tools">${T.map(([k, n]) => `<button class="chip" type="button" data-t="${k}" aria-pressed="${k === tool}">${n}</button>`).join('')}</div>${V[tool] ? V[tool](null) : ''}`;
+  }
   const st = !c.assess ? 'Intake done, assessment next' : !c.program?.published ? 'Program waiting for your approval' : 'Active · ' + c.program.name + ', week ' + c.program.week;
   const flags = [...((c.intake?.parq || []).some(Boolean) ? ['Health screen yes, get doctor clearance'] : []), ...(c.intake?.injuries || []).map(i => i + ' history'), ...(!c.intake?.consent?.voice ? ['No consent to record audio'] : [])];
   const tools = [['program', 'Program builder'], ['tpl', 'Workout templates'], ['exlib', 'Exercise library'], ['live', 'Live session'], ['assess', 'Assessment'], ['log', 'Quick log'], ['intake', 'Intake answers'], ...((window.WLX || {}).tools || [])];
@@ -520,7 +586,7 @@ function coachView() {
     <button class="btn" type="button" id="asClient">See what they see</button></div>
   <div class="sub" id="tools">${tools.map(([k, n]) => `<button class="chip" type="button" data-t="${k}" aria-pressed="${k === tool}">${n}</button>`).join('')}</div>
   ${(({ live: liveTool, assess: assessTool, program: programTool, log: logTool, intake: intakeTool, ...((window.WLX || {}).toolViews || {}) })[tool] || liveTool)(c)}
-  <p class="small soft" style="margin-top:28px">Want the sample data back? <button class="btn ghost" type="button" id="reset" style="margin-left:8px">Reset demo</button></p>`;
+  ${SERVER ? '' : '<p class="small soft" style="margin-top:28px">Want the sample data back? <button class="btn ghost" type="button" id="reset" style="margin-left:8px">Reset demo</button></p>'}`;
 }
 function liveTool(c) {
   if (!c.intake?.consent?.voice) return `<div class="card"><h3>Live session</h3><p style="margin-top:8px">${esc(first(c.name))} hasn't agreed to session recording. Use Quick log instead, or ask them to update their consent.</p></div>`;
@@ -583,7 +649,7 @@ $('#view').addEventListener('click', e => {
   if (t.closest('#pick')) { coachClient = t.dataset.id; parsed = null; return render(); }
   if (t.closest('#tools')) { tool = t.dataset.t; return render(); }
   if (t.id === 'asClient') { previewing = true; tab = 'train'; return enter(); }
-  if (t.id === 'reset') { db = SEED(); save(); coachClient = null; parsed = null; render(); return toast('Demo data reset'); }
+  if (t.id === 'reset' && !SERVER) { db = SEED(); save(); coachClient = null; parsed = null; render(); return toast('Demo data reset'); }
   if (t.id === 'sample') { $('#tx').value = SAMPLE[c.id]; return; }
   if (t.id === 'summarize') { const tx = $('#tx').value.trim(); if (!tx) return toast('Add the session first'); parsed = { ...parseSession(tx), cid: c.id }; $('#sumCard').innerHTML = summaryCard(c); return; }
   if (t.id === 'saveSession' && parsed) {
@@ -611,6 +677,29 @@ $('#view').addEventListener('submit', e => {
   if (k === 'session') { c.sessions.push({ d: g('s_d'), time: t12(g('s_tm')), t: g('s_t'), who: g('s_w') || c.trainer }); toast('Session added'); }
   save(); render();
 });
+
+/* ---------- coach sign up and starting on the server ---------- */
+function coachSignup() {
+  $('#intake').innerHTML = `<p class="soft">Coach account</p><h1 style="margin-top:6px">Welcome, coach</h1><p class="soft" style="margin:8px 0 18px">${esc(iq.email)} is on the coach list. Set your password and you go straight to the coach view.</p>
+    <form id="cform"><div class="field"><label for="cname">Your name</label><input id="cname" required maxlength="60" autocomplete="name" value="${esc(iq.name || '')}"></div>
+    <div class="field"><label for="cpw">Create a password, 8 characters or more</label><input id="cpw" type="password" required minlength="8" autocomplete="new-password"></div><button class="btn" type="submit">Create my coach account</button></form>`;
+  $('#cform').addEventListener('submit', async e => {
+    e.preventDefault(); if (!e.target.reportValidity()) return; const btn = e.target.querySelector('button'); btn.disabled = true;
+    try { const r = await api('signup', { method: 'POST', body: JSON.stringify({ name: $('#cname').value.trim(), email: iq.email, password: $('#cpw').value }) }); const j = await r.json().catch(() => ({}));
+      if (!r.ok) { btn.disabled = false; return toast(j.error || 'Could not create the account.'); }
+      const s = await api('state'); load(await s.json()); toast('Coach account created'); enterAs(); }
+    catch (x) { btn.disabled = false; toast('Could not reach the server. Try again.'); }
+  });
+}
+(async () => {
+  let h = null;
+  try { if (/^https?:$/.test(location.protocol)) { const r = await fetch('/api/health', { cache: 'no-store' }); h = r.ok ? await r.json() : null; } } catch (e) {}
+  if (!h || !h.accounts) return;
+  SERVER = true; db = { clients: [], ...(db && db.lib ? { lib: db.lib } : {}) };
+  document.querySelectorAll('.demo, .creds').forEach(el => el.remove());
+  $('#loginErr').textContent = "That email and password don't match.";
+  try { const r = await api('state'); if (r.ok) { load(await r.json()); enterAs(); } } catch (e) {}
+})();
 }
 </script>
 </body>

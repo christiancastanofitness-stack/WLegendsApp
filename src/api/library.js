@@ -1,11 +1,4 @@
-/* The coach key is a secret set in Cloudflare (COACH_KEY). Uploads and library changes need it. */
-const coachOk = (request, env) => {
-  const k = request.headers.get("X-Coach-Key") || "", s = env.COACH_KEY || "";
-  if (!s || k.length !== s.length) return false;
-  let d = 0; for (let i = 0; i < s.length; i++) d |= s.charCodeAt(i) ^ k.charCodeAt(i);
-  return d === 0;
-};
-const deny = () => Response.json({ error: "Wrong or missing coach key" }, { status: 401 });
+import { coachOk, deny } from './_lib.js';
 /* The exercise library, demo video pointers and workout templates, kept as one JSON file in R2.
    GET is open so clients see the videos. PUT needs the coach key. */
 const KEY = "data/library.json";
@@ -14,7 +7,7 @@ export async function onRequestGet({ env }) {
   return new Response(o ? o.body : "{}", { headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
 export async function onRequestPut({ request, env }) {
-  if (!coachOk(request, env)) return deny();
+  if (!(await coachOk(request, env))) return deny();
   if (!env.MEDIA) return Response.json({ error: "Storage is not connected" }, { status: 503 });
   const text = await request.text();
   if (text.length > 4 * 1024 * 1024) return Response.json({ error: "Library is too large" }, { status: 413 });

@@ -47,6 +47,7 @@ function libRows() {
 }
 /* on the W Legends server, uploads need the coach key, entered once per device */
 function keyForm() {
+  if (D.onServer() && D.viaSession()) return '';
   if (!D.onServer() || (D.canUpload() && !D.keyBad())) return D.onServer() ? '<p class="soft small" style="margin-bottom:6px">Uploads are on for this device. <button class="x-link" type="button" data-wb="forgetkey">Sign this device out of uploads</button></p>' : '';
   return `<form data-wbx="key" class="wb-key"><div class="field" style="margin:0"><label for="wbKey">${D.keyBad() ? 'That coach key did not work. Try again.' : 'Coach key, to turn on uploads on this device'}</label><input id="wbKey" type="password" required autocomplete="current-password" maxlength="200"></div><button class="btn" type="submit">Turn on uploads</button></form>`;
 }

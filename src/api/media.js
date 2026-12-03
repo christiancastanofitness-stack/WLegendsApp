@@ -1,11 +1,4 @@
-/* The coach key is a secret set in Cloudflare (COACH_KEY). Uploads and library changes need it. */
-const coachOk = (request, env) => {
-  const k = request.headers.get("X-Coach-Key") || "", s = env.COACH_KEY || "";
-  if (!s || k.length !== s.length) return false;
-  let d = 0; for (let i = 0; i < s.length; i++) d |= s.charCodeAt(i) ^ k.charCodeAt(i);
-  return d === 0;
-};
-const deny = () => Response.json({ error: "Wrong or missing coach key" }, { status: 401 });
+import { coachOk, deny } from './_lib.js';
 /* GET /api/media/<path> streams a clip or thumbnail from R2, with byte ranges so video can seek.
    DELETE /api/media/<path> removes one, coach key required. Only clips/ and thumbs/ are reachable here. */
 const pathOf = params => { const p = [].concat(params.path || []).join("/"); return /^(clips|thumbs)\/[A-Za-z0-9-]+\.[a-z0-9]{1,5}$/.test(p) ? p : ""; };
@@ -29,7 +22,7 @@ export async function onRequestGet({ request, env, params }) {
   return new Response(obj.body, { status, headers });
 }
 export async function onRequestDelete({ request, env, params }) {
-  if (!coachOk(request, env)) return deny();
+  if (!(await coachOk(request, env))) return deny();
   const key = pathOf(params); if (!key || !env.MEDIA) return new Response("Not found", { status: 404 });
   await env.MEDIA.delete(key); return Response.json({ ok: true });
 }
