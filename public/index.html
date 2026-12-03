@@ -123,6 +123,7 @@ fieldset{border:0;padding:0;margin:0 0 18px}legend{font-size:13px;color:var(--so
 <script src="js/exercise-data.js"></script>
 <script src="js/exercise-library.js"></script>
 <script src="js/builder.js"></script>
+<script src="js/voice.js"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -296,6 +297,18 @@ function enterAs() {
   if (!db.clients.some(c => c.id === me.id)) { db.clients.push({ id: me.id, name: me.name, email: me.email, since: today(), trainer: 'Christian Castano', intake: { done: today(), parq: [0,0,0,0,0,0], injuries: [], consent: { data: 1 } }, assess: null, program: null, metrics: [], prs: [], workouts: [], notes: [], sessions: [], photos: [] }); save(); }
   user = { coach: false, id: me.id }; tab = 'train'; enter();
 }
+/* pick up what changed elsewhere (a client's log, an AI note) when the app comes back to the front, and every minute for coaches */
+async function refresh() {
+  if (!SERVER || !me || syncing || previewing) return;
+  if (db.clients.some(c => sentC[c.id] !== JSON.stringify(c))) return;
+  const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+  if (document.querySelector('.pb-box, .nx-box, .ev-box, .tr-session')) return;
+  try { const r = await api('state'); if (r.status === 401) return signedOut(); if (!r.ok) return; const st = await r.json();
+    const was = JSON.stringify(db.clients); load(st); if (JSON.stringify(db.clients) === was) return;
+    if (!user.coach) current = db.clients.find(c => c.id === me.id) || current; render(); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+setInterval(() => { if (me && me.role === 'coach' && document.visibilityState === 'visible') refresh(); }, 60000);
 function signedOut() { me = null; user = null; previewing = false; if (window.WLD && WLD.coachSignedIn) WLD.coachSignedIn(false); const lib = db.lib; db = { clients: [] }; if (lib) db.lib = lib; sentC = {}; sentS = {}; show('login'); $('#pw').value = ''; window.scrollTo(0, 0); }
 
 let user = null, current = null, tab = 'train', metric = 'w', previewing = false, coachClient = null, tool = 'program';
@@ -573,7 +586,7 @@ function coachView() {
   const pick = `<div class="head"><div><p class="soft">Coach view</p><h1>Your Legends</h1></div><div class="chips" id="pick">${db.clients.map(x => `<button class="chip" type="button" data-id="${esc(x.id)}" aria-pressed="${x.id === coachClient}">${esc(x.name)}</button>`).join('')}</div></div>`;
   if (!c) {
     /* no clients yet: the library and templates still work */
-    const T = [['tpl', 'Workout templates'], ['exlib', 'Exercise library'], ...((window.WLX || {}).tools || []).filter(t => ['voice'].includes(t[0]))], V = (window.WLX || {}).toolViews || {};
+    const T = [['tpl', 'Workout templates'], ['exlib', 'Exercise library'], ...((window.WLX || {}).tools || []).filter(t => ['connect'].includes(t[0]))], V = (window.WLX || {}).toolViews || {};
     if (!T.some(t => t[0] === tool)) tool = 'exlib';
     return pick + `<div class="card"><h2>No clients yet</h2><p class="soft" style="margin-top:8px">When someone taps Become a W Legend and finishes the intake, they show up here. Meanwhile, build your library and templates.</p></div>
       <div class="sub" id="tools">${T.map(([k, n]) => `<button class="chip" type="button" data-t="${k}" aria-pressed="${k === tool}">${n}</button>`).join('')}</div>${V[tool] ? V[tool](null) : ''}`;

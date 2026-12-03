@@ -7,13 +7,19 @@ import * as upload from './api/upload.js';
 import * as media from './api/media.js';
 import * as acct from './api/accounts.js';
 import * as data from './api/data.js';
+import * as ai from './api/ai.js';
+import * as connect from './api/connect.js';
+import { mcp } from './mcp.js';
 const ROUTES = { '/api/health': health, '/api/auth': auth, '/api/library': library, '/api/upload': upload,
   '/api/signup': { onRequestPost: acct.signup }, '/api/login': { onRequestPost: acct.login }, '/api/logout': { onRequestPost: acct.logout },
   '/api/me': { onRequestGet: acct.whoami }, '/api/check-email': { onRequestPost: acct.checkEmail },
-  '/api/state': { onRequestGet: data.state }, '/api/shared': { onRequestPut: data.putShared } };
+  '/api/state': { onRequestGet: data.state }, '/api/shared': { onRequestPut: data.putShared },
+  '/api/ai/program': { onRequestPost: ai.program }, '/api/ai/prefs': { onRequestGet: ai.prefs, onRequestPut: ai.prefs },
+  '/api/tokens': { onRequestGet: connect.tokens, onRequestPost: connect.tokens, onRequestDelete: connect.tokens } };
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), params = {};
+    if (url.pathname === '/mcp' || url.pathname.startsWith('/mcp/')) return mcp(request, env, url.pathname.slice(5));
     let mod = ROUTES[url.pathname];
     if (!mod && url.pathname.startsWith('/api/client/')) { mod = { onRequestPut: data.putClient }; params.id = decodeURIComponent(url.pathname.slice(12)); }
     if (!mod && url.pathname.startsWith('/api/media/')) { mod = media; params.path = url.pathname.slice('/api/media/'.length).split('/'); }

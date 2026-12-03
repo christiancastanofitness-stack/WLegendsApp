@@ -527,3 +527,18 @@ details.nx-cday:first-of-type{margin-top:10px;border-top:0;padding-top:0}
 
 .wb-key{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin-bottom:12px;padding:12px;border:1px solid var(--ink)}
 @media(max-width:900px){.wb-key{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- voice program builder and Connect AI ---------- */
+.vb{border-color:var(--ink);margin-bottom:16px}
+.vb-talk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:stretch}
+.vb-mic{min-width:110px;min-height:88px;font-size:20px}
+.vb-mic.vb-live{background:var(--ink);color:#000}
+.vb-talk textarea{min-height:88px}
+.vb-draft{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.vb-w{margin-top:10px}.vb-w ul{margin:6px 0 0;padding-left:18px}.vb-w li{margin-bottom:2px}
+.vb-rules{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.vb-learned{list-style:none;margin:0;padding:0}
+.vb-learned li{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.vb-code{margin-top:14px;padding:14px;border:1px solid var(--ink)}
+.vb-copy{display:flex;gap:10px;margin-top:8px}.vb-copy input{flex:1;min-width:0;font-size:13px}
+@media(max-width:760px){.vb-talk{grid-template-columns:minmax(0,1fr)}.vb-mic{min-height:56px}}

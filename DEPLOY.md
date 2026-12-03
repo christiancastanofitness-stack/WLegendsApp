@@ -9,7 +9,8 @@ The site runs as a Cloudflare Worker, straight from this GitHub repo. Every push
 1. **Storage.** In R2, there is a bucket called `wlegends-media` (already made).
 2. **Connect the repo.** In **Workers & Pages**, open the `wlegendsapp` Worker, go to **Settings**, then **Build**, and connect the GitHub repo **WLegendsApp** on branch `main`. Leave the build command empty. The deploy command is `npx wrangler deploy`.
 3. **Coach key.** Under **Settings**, then **Variables and Secrets**, add a **Secret** called `COACH_KEY`, with a long password only coaches know.
-4. Push anything to `main`, or click **Deploy** on the latest build, so it goes live.
+4. **Claude.** Add a second secret called `ANTHROPIC_API_KEY` with an API key from console.anthropic.com. This turns on the voice program builder. Optional: a plain variable `AI_MODEL` to pick a different Claude model.
+5. Push anything to `main`, or click **Deploy** on the latest build, so it goes live.
 
 ## Upload your first clip
 
@@ -25,3 +26,12 @@ Clients see a **Demo** button on any exercise that has a clip, on any device.
 - **Saved on the server:** the exercise library, videos and workout templates.
 - **Still in each browser:** client accounts, programs, logs and nutrition, and the logins are demo only. Real logins and a database are the next step before real clients use it.
 - **Your own domain:** for an address like `app.thewlegends.com`, use **Settings**, then **Domains & Routes**.
+
+## Connect Muse or Claude
+
+In the coach view, open **Connect AI**, name a code and click **Create access code**. You get an address like `https://<your app>/mcp/wl_...`. It is a remote MCP server.
+
+- **Muse:** tell Muse "Build a custom integration to the MCP server at" and paste the address.
+- **Claude:** Settings, Connectors, Add custom connector, and paste the address.
+
+The AI can list clients, read a client, log a session and post a coach note. It cannot delete anything or change programs. Revoke a code any time from the same screen.

@@ -17,6 +17,9 @@ export async function putClient({ request, env, params }) {
   if (u.role === 'coach' && !(await env.DB.prepare('SELECT 1 FROM users WHERE id = ?').bind(id).first())) return json({ error: 'No such client' }, 404);
   let rec; try { rec = await body(request, 1.8e6); } catch (e) { return fail(e); }
   rec.id = id; delete rec.pass;
+  /* keep what an AI logged (src "ai") even if a screen with an older copy saves over it */
+  const old = await env.DB.prepare('SELECT data FROM clients WHERE id = ?').bind(id).first(), prev = old ? parse(old.data) : null;
+  if (prev) for (const k of ['workouts', 'notes']) { const have = new Set((rec[k] || []).map(x => x && x.id).filter(Boolean)), gone = new Set(rec.aiGone || []); for (const x of prev[k] || []) if (x && x.src === 'ai' && !have.has(x.id) && !gone.has(x.id)) (rec[k] = rec[k] || []).push(x); }
   await env.DB.prepare('INSERT INTO clients (id, data, updated) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated = excluded.updated').bind(id, JSON.stringify(rec), new Date().toISOString()).run();
   return json({ ok: true });
 }
