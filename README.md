@@ -4,11 +4,7 @@ The W Legends client and coach app. Plain HTML, CSS and JavaScript, no build ste
 
 ## Run it
 
-Open a terminal in this folder and run:
-
-    python3 -m http.server 8000
-
-Then go to http://localhost:8000. Demo logins (password `legend`):
+Double-click `public/index.html`, or open a terminal in `public/` and run `python3 -m http.server 8000`, then go to http://localhost:8000. Demo logins (password `legend`):
 
 - jordan@thewlegends.demo (client)
 - maya@thewlegends.demo (client)
@@ -18,19 +14,20 @@ Then go to http://localhost:8000. Demo logins (password `legend`):
 
 | File | What it does |
 |---|---|
-| `index.html` | Sign in, tabs, the original client and coach screens |
-| `css/extras.css` | Every added style. Black, white, Anton italic and Inter |
-| `js/extras.js` | Coaches, video library, Mindbody booking links (`CONFIG.mindbody`) |
-| `js/train.js` | Train tab: today, session logger, suggested loads, rest clock |
-| `js/nutrition.js`, `js/nutrition-data.js` | Plan, food log, recipes, supplements, coach nutrition |
-| `js/wearables.js` | Watch data uploads (Apple Health, Garmin, WHOOP, Oura) |
-| `js/events.js` | Exclusive events, films and photo wall |
-| `js/coach.js` | Coach triage board and weekly note |
-| `js/exercise-data.js` | The 407 built in exercises |
-| `js/exercise-library.js` | **All exercise, workout and template data functions.** Connect a backend here |
-| `js/builder.js` | Coach exercise library, workout builder, template library |
-| `media/` | Photos and compressed event films |
-| `functions/api/` | The Cloudflare server: uploads, video streaming, the shared exercise library |
+| `public/index.html` | Sign in, tabs, the original client and coach screens |
+| `public/css/extras.css` | Every added style. Black, white, Anton italic and Inter |
+| `public/js/extras.js` | Coaches, video library, Mindbody booking links (`CONFIG.mindbody`) |
+| `public/js/train.js` | Train tab: today, session logger, suggested loads, rest clock |
+| `public/js/nutrition.js`, `js/nutrition-data.js` | Plan, food log, recipes, supplements, coach nutrition |
+| `public/js/wearables.js` | Watch data uploads (Apple Health, Garmin, WHOOP, Oura) |
+| `public/js/events.js` | Exclusive events, films and photo wall |
+| `public/js/coach.js` | Coach triage board and weekly note |
+| `public/js/exercise-data.js` | The 407 built in exercises |
+| `public/js/exercise-library.js` | **All exercise, workout and template data functions.** Connect a backend here |
+| `public/js/builder.js` | Coach exercise library, workout builder, template library |
+| `public/media/` | Photos and compressed event films |
+| `src/worker.js`, `src/api/` | The Cloudflare Worker: uploads, video streaming, the shared exercise library |
+| `wrangler.jsonc` | Cloudflare settings: site folder, storage bucket |
 
 **Going online with video uploads:** follow [DEPLOY.md](DEPLOY.md).
 
@@ -39,6 +36,6 @@ Then go to http://localhost:8000. Demo logins (password `legend`):
 This started as a prototype inside Claude, so a few things still need a real backend:
 
 1. **Accounts and data.** Everything saves in the browser (`localStorage`, key `wl-portal-demo-v2`). Logins are demo only.
-2. **Video uploads and the shared exercise library** are done for Cloudflare: see DEPLOY.md. All of it runs through `js/exercise-library.js` and `functions/api/`. Opened as a plain file, the library saves in that browser only.
+2. **Video uploads and the shared exercise library** are done for Cloudflare: see DEPLOY.md. All of it runs through `public/js/exercise-library.js` and `src/api/`. Opened as a plain file, the library saves in that browser only.
 3. **Photo food logging, label reading, recipe builder, weekly note drafts.** These call `window.claude.use("sample")`. Outside Claude they hide. Swap in the Claude API through your own server.
 4. **Food values** are a starter table from USDA reference numbers, not a live lookup. FoodData Central has a free API.

@@ -1,0 +1,10 @@
+{
+  // Cloudflare Workers settings for the Legend Portal. A push to main redeploys it.
+  "name": "wlegendsapp",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-13",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  // Demo clips, thumbnails and the shared exercise library
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "wlegends-media" }]
+  // COACH_KEY is a secret: set it in the dashboard under Settings, Variables and Secrets
+}
