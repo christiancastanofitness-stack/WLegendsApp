@@ -542,3 +542,9 @@ details.nx-cday:first-of-type{margin-top:10px;border-top:0;padding-top:0}
 .vb-code{margin-top:14px;padding:14px;border:1px solid var(--ink)}
 .vb-copy{display:flex;gap:10px;margin-top:8px}.vb-copy input{flex:1;min-width:0;font-size:13px}
 @media(max-width:760px){.vb-talk{grid-template-columns:minmax(0,1fr)}.vb-mic{min-height:56px}}
+/* suggested 8 week plan */
+.pl-b{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.pl-b summary{display:flex;justify-content:space-between;gap:12px;align-items:baseline;cursor:pointer;list-style:none}
+.pl-b summary::-webkit-details-marker{display:none}
+.pl-b summary::before{content:'+';font-weight:700;margin-right:8px}.pl-b[open] summary::before{content:'\2212'}
+.pl-b summary>span:first-child{flex:1}

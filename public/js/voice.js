@@ -142,7 +142,7 @@ document.addEventListener('submit', async e => {
 
 /* ---------- register ---------- */
 const prevProgram = X.toolViews.program;
-X.toolViews.program = c => (c && c.assess ? card(c) : '') + prevProgram(c);
+X.toolViews.program = c => (c && (c.assess || c.program) ? card(c) : '') + prevProgram(c);
 X.tools.push(['connect', 'Connect AI']);
 X.toolViews.connect = () => connectTool();
 window.WLV = { toWorkout, diff, snap };

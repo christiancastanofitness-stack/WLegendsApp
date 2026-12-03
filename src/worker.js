@@ -9,12 +9,14 @@ import * as acct from './api/accounts.js';
 import * as data from './api/data.js';
 import * as ai from './api/ai.js';
 import * as connect from './api/connect.js';
+import * as plan from './api/plan.js';
 import { mcp } from './mcp.js';
 const ROUTES = { '/api/health': health, '/api/auth': auth, '/api/library': library, '/api/upload': upload,
   '/api/signup': { onRequestPost: acct.signup }, '/api/login': { onRequestPost: acct.login }, '/api/logout': { onRequestPost: acct.logout },
   '/api/me': { onRequestGet: acct.whoami }, '/api/check-email': { onRequestPost: acct.checkEmail },
   '/api/state': { onRequestGet: data.state }, '/api/shared': { onRequestPut: data.putShared },
   '/api/ai/program': { onRequestPost: ai.program }, '/api/ai/prefs': { onRequestGet: ai.prefs, onRequestPut: ai.prefs },
+  '/api/ai/plan': { onRequestGet: plan.get, onRequestPost: plan.start },
   '/api/tokens': { onRequestGet: connect.tokens, onRequestPost: connect.tokens, onRequestDelete: connect.tokens } };
 export default {
   async fetch(request, env, ctx) {

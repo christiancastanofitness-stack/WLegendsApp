@@ -156,7 +156,7 @@ function dayCard(d, i) {
 }
 function programTool(c) {
   const p = c.program, f = esc(first(c.name)), L = D.store(), T = D.templates();
-  if (!c.assess) return `<div class="card"><h3>Program builder</h3><p class="soft" style="margin-top:8px">Run ${f}'s assessment first. The program starts from those numbers, then you shape it here. You can build workouts in Workout templates any time.</p></div>`;
+  if (!c.assess && !p) return `<div class="card"><h3>Program builder</h3><p class="soft" style="margin-top:8px">Load the suggested plan above, or run ${f}'s assessment and draft from those numbers. Then you shape it here. You can build workouts in Workout templates any time.</p></div>`;
   if (!p) return `<div class="card"><h3>Program builder</h3><p class="soft" style="margin:8px 0 14px">${f} has no program yet.</p><div class="x-cta"><button class="btn" type="button" data-wb="new" data-k="auto">Draft one from the assessment</button><button class="btn ghost" type="button" data-wb="new" data-k="blank">Start blank</button></div></div>`;
   const others = W().db.clients.filter(x => x.id !== c.id && x.program && x.program.days.length);
   return `<div class="card pb-top"><div class="pb-toprow"><div class="field" style="margin:0"><label for="pbName">Program name</label><input id="pbName" data-wbf="pname" maxlength="60" value="${esc(p.name)}"></div>

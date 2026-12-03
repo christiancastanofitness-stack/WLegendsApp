@@ -124,6 +124,7 @@ fieldset{border:0;padding:0;margin:0 0 18px}legend{font-size:13px;color:var(--so
 <script src="js/exercise-library.js"></script>
 <script src="js/builder.js"></script>
 <script src="js/voice.js"></script>
+<script src="js/plan.js"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -235,7 +236,7 @@ function buildProgram(c) {
   const w = c.metrics.length ? byDate(c.metrics)[0].w : null;
   return { name: { strength: 'Strength Block', muscle: 'Hypertrophy Block', fatloss: 'Lean Strength Block', hybrid: 'Hybrid Engine Block', health: 'Move Well Block' }[g] || 'Training Block',
     start, weeks: 12, week: wk, phase: ph, phases: names.map((n, i) => ({ n, w: 'Weeks ' + (i * 4 + 1) + ' to ' + (i * 4 + 4) })), days: out, cardio, corrective, flags, recovery,
-    protein: w ? Math.round(w * .8) + ' to ' + Math.round(w) + ' g a day' : null };
+    protein: w ? Math.round(w) + ' g a day, 1 g per pound you weigh' : null };
 }
 
 /* ---------- sample data ---------- */
@@ -296,6 +297,12 @@ function enterAs() {
   if (me.role === 'coach') { user = { coach: true }; tab = 'coach'; return enter(); }
   if (!db.clients.some(c => c.id === me.id)) { db.clients.push({ id: me.id, name: me.name, email: me.email, since: today(), trainer: 'Christian Castano', intake: { done: today(), parq: [0,0,0,0,0,0], injuries: [], consent: { data: 1 } }, assess: null, program: null, metrics: [], prs: [], workouts: [], notes: [], sessions: [], photos: [] }); save(); }
   user = { coach: false, id: me.id }; tab = 'train'; enter();
+  const mine = db.clients.find(c => c.id === me.id); if (mine && !mine.program && mine.intake && mine.intake.goal) askPlan();
+}
+/* a new client's answers go to Claude, who drafts a suggested 8 week plan for the coach to review */
+async function askPlan(n = 0) {
+  if (!SERVER || !me || me.role === 'coach') return;
+  try { await sync(); const r = await api('ai/plan', { method: 'POST', body: JSON.stringify({ client: me.id }) }); if (r.status === 409 && n < 5) setTimeout(() => askPlan(n + 1), 3000); } catch (e) {}
 }
 /* pick up what changed elsewhere (a client's log, an AI note) when the app comes back to the front, and every minute for coaches */
 async function refresh() {
@@ -457,7 +464,7 @@ function overview(c) {
   <div class="grid g2" style="margin-top:16px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)">
     <div class="card">${chartBlock()}</div>
     <div class="grid" style="align-content:start">
-      ${p ? `<div class="card"><div class="soft small">Your program</div><h3 style="margin-top:8px">${esc(p.name)}</h3><p class="soft small" style="margin-top:4px">${esc(p.phases[p.phase].n)} · Week ${p.week} of 12</p><div class="prog" aria-label="${Math.round(p.week / 12 * 100)}% complete"><i style="width:${Math.round(p.week / 12 * 100)}%"></i></div></div>` : `<div class="card"><div class="soft small">Your program</div><p style="margin-top:8px">Your coach is finishing your program.</p></div>`}
+      ${p ? `<div class="card"><div class="soft small">Your program</div><h3 style="margin-top:8px">${esc(p.name)}</h3><p class="soft small" style="margin-top:4px">${esc(p.phases[p.phase].n)} · Week ${p.week} of ${p.weeks || 12}</p><div class="prog" aria-label="${Math.round(p.week / (p.weeks || 12) * 100)}% complete"><i style="width:${Math.round(p.week / (p.weeks || 12) * 100)}%"></i></div></div>` : `<div class="card"><div class="soft small">Your program</div><p style="margin-top:8px">Your coach is finishing your program.</p></div>`}
       ${next ? `<div class="card"><div class="soft small">Next session</div><h3 style="margin-top:8px">${DAY[pd(next.d).getDay()]} ${fd(next.d)}, ${esc(next.time)}</h3><p class="soft small" style="margin-top:4px">${esc(next.t)} with ${esc(next.who)}</p></div>` : ''}
       ${note ? `<div class="card"><div class="soft small">Latest from your coach · ${fd(note.d)}</div><p style="margin-top:8px">${esc(note.x)}</p></div>` : ''}
     </div></div>`;
@@ -465,13 +472,13 @@ function overview(c) {
 function programView(c) {
   const p = c.program;
   if (!p || !p.published) return `<div class="head"><h1>Program</h1></div><div class="card"><p>${c.assess ? 'Your coach is reviewing your program. It shows here once it\'s approved.' : 'Your program builds after your assessment.'}</p></div>`;
-  return `<div class="head"><div><p class="soft">Built from your ${fd(p.start)} assessment</p><h1>${esc(p.name)}</h1></div><p class="soft">Week ${p.week} of 12 · ${p.days.length} days a week</p></div>
+  return `<div class="head"><div><p class="soft">${p.ai && !c.assess ? 'Built by your coach from your profile' : 'Built from your ' + fd(p.start) + ' assessment'}</p><h1>${esc(p.name)}</h1></div><p class="soft">Week ${p.week} of ${p.weeks || 12} · ${p.days.length} days a week</p></div>
   <div class="grid g3">${p.phases.map((f, i) => `<div class="card" style="${i === p.phase ? 'border-color:#fff' : ''}"><div class="soft small">${f.w}${i === p.phase ? ' · You are here' : ''}</div><h3 style="margin-top:6px">${esc(f.n)}</h3></div>`).join('')}</div>
   ${p.flags.length ? `<div class="card" style="margin-top:16px">${p.flags.map(f => `<span class="flag hold">${esc(f)}</span>`).join('')}</div>` : ''}
   <div class="grid g2" style="margin-top:16px;grid-template-columns:minmax(0,3fr) minmax(0,2fr)">
     <div class="card"><h3>Your week</h3><p class="soft small" style="margin-top:4px">Sets and reps for this phase. Loads build from your last session, and your coach has the final say.</p>${p.days.map(d => `<div class="day"><strong>${esc(d.n)} · ${esc(d.t)}</strong><ul>${d.items.map(i => `<li><span>${esc(i.ex)}</span><span>${esc(i.rx)}</span></li>`).join('')}</ul></div>`).join('')}</div>
     <div class="grid" style="align-content:start">
-      <div class="card"><h3>Cardio</h3><div class="list" style="margin-top:12px"><div><strong>Zone 2, ${p.cardio.z2} minutes a week</strong><p class="soft small">Heart rate about ${p.cardio.hr}, estimated from your age</p></div><div><strong>${p.cardio.hard} hard interval session${p.cardio.hard > 1 ? 's' : ''} a week</strong><p class="soft small">Set from your VO2 max of ${esc(c.assess.last.vo2)}</p></div></div></div>
+      <div class="card"><h3>Cardio</h3><div class="list" style="margin-top:12px"><div><strong>Zone 2, ${p.cardio.z2} minutes a week</strong><p class="soft small">Heart rate about ${p.cardio.hr}, estimated from your age</p></div><div><strong>${p.cardio.hard} hard interval session${p.cardio.hard > 1 ? 's' : ''} a week</strong><p class="soft small">${c.assess ? 'Set from your VO2 max of ' + esc(c.assess.last.vo2) : 'Set from your profile until your assessment'}</p></div></div></div>
       <div class="card"><h3>Movement fixes</h3><div class="list" style="margin-top:12px">${p.corrective.length ? p.corrective.map(x => `<div>${esc(x)}</div>`).join('') : '<p class="soft">Your movement screen is clean. Keep your daily mobility.</p>'}</div></div>
       <div class="card"><h3>Recovery</h3><div class="list" style="margin-top:12px">${p.recovery.map(r => `<div><strong>${esc(r.n)}</strong><p class="soft small">${esc(r.x)}</p></div>`).join('')}</div></div>
       ${p.protein ? `<div class="card"><h3>Protein</h3><p style="margin-top:8px">${esc(p.protein)}</p></div>` : ''}

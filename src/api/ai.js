@@ -36,7 +36,7 @@ export function summarize(c) {
   const n = (c.notes || []).slice(-3); if (n.length) out.push('Recent coach notes: ' + n.map(x => `${x.d}: ${String(x.x || '').slice(0, 200)}`).join(' | '));
   return out.join('\n');
 }
-async function exerciseNames(env, origin) {
+export async function exerciseNames(env, origin) {
   let names = [];
   try { const t = await (await env.ASSETS.fetch(new Request(origin + '/js/exercise-data.js'))).text(); names = t.split('`')[1].trim().split('\n').map(l => l.split('|')[0]); } catch (e) {}
   try { const o = await env.MEDIA.get('data/library.json'); const L = o ? await o.json() : {}; const hidden = L.hidden || {}; for (const c of L.custom || []) if (c && (c.name || c.n)) names.unshift(String(c.name || c.n)); names = names.filter(n => !hidden[n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')]); } catch (e) {}

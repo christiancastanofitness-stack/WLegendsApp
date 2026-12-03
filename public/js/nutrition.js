@@ -34,7 +34,8 @@ const ACT = [
   { n: 'Moderately active', x: '3 to 5 sessions a week', f: 1.55 }, { n: 'Very active', x: '6 to 7 hard sessions a week', f: 1.725 },
   { n: 'Athlete', x: 'two sessions a day, or a physical job plus training', f: 1.9 }
 ];
-/* cal: share of maintenance. pro: grams of protein per lb of lean mass. proBW: per lb of body weight when lean mass is unknown. fat: share of calories. */
+/* cal: share of maintenance. fat: share of calories. Protein is set first for every goal: 1 g per lb of body weight (PROTEIN_PER_LB). */
+const PROTEIN_PER_LB = 1;
 const GOALS = {
   fatloss: { n: 'Fat loss', cal: .825, pro: 1.2, proBW: .9, fat: .25 },
   muscle: { n: 'Muscle gain', cal: 1.075, pro: 1, proBW: .8, fat: .28 },
@@ -99,7 +100,7 @@ function buildPlan(q) {
   const bmr = lbm ? 370 + 21.6 * (lbm / 2.20462) : 10 * kg + 6.25 * cm - 5 * q.age + (q.sex === 'Male' ? 5 : q.sex === 'Female' ? -161 : -78);
   const tdee = bmr * (ACT[q.activity] || ACT[2]).f, floor = FLOOR(q.sex);
   let kcal = Math.round(tdee * G.cal / 10) * 10; const floored = kcal < floor; if (floored) kcal = floor;
-  return withMacros({ kcal, p: r0(lbm ? lbm * G.pro : q.weight * G.proBW), bmr: r0(bmr), tdee: r0(tdee), lbm: lbm ? r1(lbm) : null, goal: q.goal, fatPct: G.fat, floor, floored, src: 'ai', made: W().today(), hydrOz: Math.round(q.weight * .5 / 5) * 5,
+  return withMacros({ kcal, p: r0(q.weight * PROTEIN_PER_LB), bmr: r0(bmr), tdee: r0(tdee), lbm: lbm ? r1(lbm) : null, goal: q.goal, fatPct: G.fat, floor, floored, src: 'ai', made: W().today(), hydrOz: Math.round(q.weight * .5 / 5) * 5,
     /* training days eat more, rest days less, and the week still averages the target */
     bump: +q.days >= 2 && +q.days <= 5 ? Math.round(kcal * .08 / 10) * 10 : 0 });
 }
@@ -113,7 +114,7 @@ function why(pl) {
   else if (pl.goal === 'muscle') out.push(`You want muscle, so we set you ${pct}% over: <strong>${fmtN(pl.kcal)}</strong>. A small surplus builds muscle. A big one builds fat.`);
   else if (pl.goal === 'recomp') out.push(`You eat at maintenance: <strong>${fmtN(pl.kcal)}</strong>. Protein and hard training do the work. The scale moves slowly while your body changes.`);
   else out.push(`You eat at maintenance: <strong>${fmtN(pl.kcal)}</strong>. Performance needs fuel, so nothing gets cut.`);
-  out.push(`Protein is <strong>${pl.p} g</strong>, built on your ${pl.lbm ? 'lean mass' : 'body weight'}. It ${pl.goal === 'fatloss' ? 'protects muscle while you lose fat' : 'builds and repairs what training breaks down'}. Hit it every day. It is the one number that is not up for debate.`);
+  out.push(`Protein comes first: <strong>${pl.p} g</strong>, 1 g for every pound you weigh. It ${pl.goal === 'fatloss' ? 'protects muscle while you lose fat' : 'builds and repairs what training breaks down'}. Hit it every day. It is the one number that is not up for debate.`);
   out.push(`Fat is <strong>${pl.f} g</strong>, about ${Math.round(pl.fatPct * 100)}% of your calories, for hormones and joints. The rest, <strong>${pl.c} g</strong>, goes to carbs, because carbs fuel the work you do in the studio.`);
   return out;
 }
@@ -535,7 +536,7 @@ function coachTool(c) {
   const days = [...Array(8)].map((_, i) => addDays(t, -i));
   const planCard = pl ? `<div class="card"><p class="soft small">${GOALS[pl.goal] ? GOALS[pl.goal].n : 'Custom'} · ${pl.src === 'coach' ? 'your manual targets, set ' + W().fd(pl.made) : 'generated ' + W().fd(pl.made)}</p><p class="disp nx-kcal" style="margin:6px 0">${fmtN(pl.kcal)} <small>calories</small></p><p>Protein ${pl.p} g · Carbs ${pl.c} g · Fat ${pl.f} g</p><p class="soft small" style="margin-top:8px">${pl.bmr ? `Resting burn ${fmtN(pl.bmr)}, maintenance ${fmtN(pl.tdee)}${pl.lbm ? ', lean mass ' + pl.lbm + ' lb' : ''}. ` : ''}Safe floor ${fmtN(floor)}.</p>${(b => b && b.ready ? `<p class="soft small" style="margin-top:4px">Measured burn ${fmtN(b.tdee)} a day, ${b.conf} confidence. Average intake ${fmtN(b.intake)} over ${b.days} logged days.</p>` : '')(burn(c))}${pl.src === 'coach' ? `<button class="chip" type="button" data-nx="clearov" style="margin-top:12px">Clear my targets${n.review ? '' : ' and use the generated plan'}</button>` : ''}</div>`
     : `<div class="card"><h3>${n.review ? 'No plan generated' : 'No plan yet'}</h3><p class="soft" style="margin-top:8px">${n.review ? 'The health screen stopped the app from setting numbers. Review with ' + f + ' first, and refer out to a registered dietitian or physician where needed. Then set targets by hand below.' : f + ' has not filled in the nutrition intake.'}</p>${((n.intake || {}).health || []).includes('glp1') ? '<p class="small" style="margin-top:10px"><strong>On a GLP-1:</strong> appetite runs low, so lean mass is the thing to protect. Protein first, heavy strength work and a Checkup every 4 weeks.</p>' : ''}</div>`;
-  const override = n.intake || pl ? `<form class="card" data-nxf="override"><h3 style="margin-bottom:6px">Set targets by hand</h3><p class="soft small" style="margin-bottom:12px">Your targets replace the generated plan and stay until you clear them.</p><div class="nx-five nx-four">${fld('noK', 'Calories', 'type="number" min="800" max="6000" step="10" required', pl ? pl.kcal : '')}${fld('noP', 'Protein, g', 'type="number" min="20" max="400" required', pl ? pl.p : '')}${fld('noC', 'Carbs, g', 'type="number" min="0" max="900" required', pl ? pl.c : '')}${fld('noF', 'Fat, g', 'type="number" min="10" max="300" required', pl ? pl.f : '')}</div>${fld('noN', 'Note for ' + f + ', optional', 'maxlength="140"')}<label class="opt" style="margin-bottom:14px"><input type="checkbox" id="noLow">I am going below the safe floor of ${fmtN(floor)} on purpose</label><button class="btn" type="submit">Save targets</button></form>` : '';
+  const override = n.intake || pl ? `<form class="card" data-nxf="override"><h3 style="margin-bottom:6px">Set targets by hand</h3><p class="soft small" style="margin-bottom:12px">Your targets replace the generated plan and stay until you clear them.</p><div class="nx-five nx-four">${fld('noK', 'Calories', 'type="number" min="800" max="6000" step="10" required', pl ? pl.kcal : '')}${fld('noP', 'Protein, g', 'type="number" min="20" max="450" required', pl ? pl.p : '')}${fld('noC', 'Carbs, g', 'type="number" min="0" max="900" required', pl ? pl.c : '')}${fld('noF', 'Fat, g', 'type="number" min="10" max="300" required', pl ? pl.f : '')}</div>${fld('noN', 'Note for ' + f + ', optional', 'maxlength="140"')}<label class="opt" style="margin-bottom:14px"><input type="checkbox" id="noLow">I am going below the safe floor of ${fmtN(floor)} on purpose</label><button class="btn" type="submit">Save targets</button></form>` : '';
   return `<div data-nx-coach>${roster}
   <div class="head x-sub"><h2>${esc(c.name)}</h2><div>${fl.map(x => `<span class="flag${x.hold ? ' hold' : ''}">${esc(x.t)}</span>`).join('') || '<span class="flag">On track</span>'}</div></div>
   <div class="grid g2"><div class="grid" style="align-content:start">${planCard}${pl ? recCard(c, true) : ''}${override}</div>
