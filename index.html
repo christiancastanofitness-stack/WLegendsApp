@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W Legends Client Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bold, direct, premium; a coach speaking to a Legend
+   IDEA: the client's training file at the Elevate studio, kept by the coach
+   PICTURE: a big white progress line on black, the client's own numbers
+   COLOUR and TYPE: W Legends black #080808, card #141414, white, off white #F4F4F4; Anton italic caps + Inter
+   LAYOUT: logo bar, tab row, one composition per tab; stacks to one column on phones */
+:root{color-scheme:dark;--bg:#080808;--card:#141414;--line:#262626;--ink:#fff;--soft:#b8b8b8;--off:#f4f4f4}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.55 Inter,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:Anton,Impact,"Arial Black",sans-serif;font-weight:400;font-style:italic;text-transform:uppercase;letter-spacing:.01em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:20px}
+p{margin:0}
+.soft{color:var(--soft)}.small{font-size:13px}
+button,input,select,textarea{font:inherit}
+.btn{min-height:44px;padding:10px 20px;border:1px solid var(--ink);background:var(--ink);color:#000;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:14px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:10px 12px;background:#0d0d0d;border:1px solid #3a3a3a;color:var(--ink);font-size:16px}
+textarea{min-height:88px;resize:vertical}
+label{display:block;font-size:13px;color:var(--soft);margin:0 0 6px}
+.field{margin-bottom:14px}
+.demo{background:var(--off);color:#000;font-size:13px;padding:8px max(5vw,16px);text-align:center;font-weight:500}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+/* sign in */
+#login{min-height:calc(100vh - 40px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);position:relative;isolation:isolate;overflow:hidden}
+#login[hidden]{display:none}
+.bgvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;pointer-events:none}
+#login::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(8,8,8,.45),rgba(8,8,8,.7) 55%,rgba(8,8,8,.88));pointer-events:none}
+#login .signin{background:rgba(8,8,8,.55)}
+#login .hero{border-right-color:rgba(255,255,255,.12)}
+.hero{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:28px;padding:48px 5vw;border-right:1px solid var(--line);text-align:center}
+.hero img{width:min(62%,420px)}
+.hero .tag{font-size:15px;color:var(--soft);max-width:34ch}
+.signin{display:flex;flex-direction:column;justify-content:center;padding:48px max(5vw,20px);max-width:520px;width:100%;margin:0 auto}
+.signin h1{margin-bottom:8px}.signin form{margin-top:28px}
+.err{color:var(--ink);background:#2a0000;border:1px solid #5a1a1a;padding:8px 12px;font-size:14px;margin-bottom:14px}
+.creds{margin-top:28px;border-top:1px solid var(--line);padding-top:18px}
+.creds button{display:flex;justify-content:space-between;width:100%;min-height:44px;padding:10px 0;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);cursor:pointer;text-align:left;gap:12px}
+.creds button span:last-child{color:var(--soft);font-size:14px}
+/* app */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px max(5vw,16px);border-bottom:1px solid var(--line)}
+.bar img{height:40px}
+.bar .who{display:flex;align-items:center;gap:14px;font-size:14px}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px);border-bottom:1px solid var(--line)}
+.tab{flex:none;min-height:48px;padding:12px 16px;background:none;border:0;border-bottom:2px solid transparent;color:var(--soft);font-weight:500;cursor:pointer;font-size:15px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+main{padding:32px 0 64px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:24px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--card);padding:22px;border:1px solid var(--line)}
+.stat .v{font-family:Anton,Impact,sans-serif;font-style:italic;font-size:clamp(30px,4vw,44px);line-height:1;margin:8px 0 6px;white-space:nowrap}
+.stat .k{font-size:13px;color:var(--soft);font-weight:500}
+.chg{font-size:14px;font-weight:700;white-space:nowrap}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:40px;padding:8px 14px;border:1px solid #3a3a3a;background:none;color:var(--soft);cursor:pointer;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:#000;border-color:var(--ink);font-weight:700}
+.prog{height:8px;background:#262626;margin-top:12px}.prog i{display:block;height:100%;background:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--soft);font-weight:500;padding:10px 12px;border-bottom:1px solid #3a3a3a}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.pr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.pr .track{height:10px;background:#262626;position:relative}.pr .track i{position:absolute;inset:0 auto 0 0;background:#5a5a5a}.pr .track b{position:absolute;inset:0 auto 0 0;background:var(--ink);opacity:.95}
+.pr .nums{text-align:right;white-space:nowrap}
+.list>div{padding:16px 0;border-bottom:1px solid var(--line)}
+.list>div:first-child{padding-top:0}
+.when{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;align-items:start}
+.when .d{font-family:Anton,Impact,sans-serif;font-style:italic;font-size:26px;line-height:1;text-transform:uppercase}
+.when .d small{display:block;font-family:Inter,Arial,sans-serif;font-style:normal;font-size:13px;color:var(--soft);margin-top:6px}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.ph{aspect-ratio:3/4;background:#0d0d0d;border:1px dashed #3a3a3a;display:flex;flex-direction:column;justify-content:flex-end;padding:12px;position:relative;overflow:hidden}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1)}
+.ph span{position:relative;font-size:13px;background:rgba(0,0,0,.7);padding:4px 8px;align-self:flex-start}
+.ph svg{position:absolute;inset:22% 25% 30%;width:50%;height:48%;opacity:.25}
+.empty{color:var(--soft);font-size:14px;padding:8px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#000;padding:12px 20px;font-weight:700;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}
+.preview{background:var(--off);color:#000;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px max(5vw,16px);font-size:14px;font-weight:500}
+.preview .btn{min-height:36px;padding:6px 14px;background:#000;color:#fff;border-color:#000}
+.forms{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opts{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.opt{display:flex;gap:10px;align-items:center;min-height:44px;padding:10px 12px;border:1px solid #3a3a3a;cursor:pointer;color:var(--ink);font-size:15px;margin:0}
+.opt input{width:20px;height:20px;min-height:0;accent-color:#fff;flex:none}
+.opt:has(input:checked){border-color:var(--ink);background:#1c1c1c}
+.yn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.yn .chips .opt{min-height:40px;padding:6px 12px}
+fieldset{border:0;padding:0;margin:0 0 18px}legend{font-size:13px;color:var(--soft);margin-bottom:8px;padding:0}
+.steps{display:flex;gap:6px;margin:18px 0 26px}.steps i{flex:1;height:4px;background:#262626}.steps i.on{background:var(--ink)}
+#intake{max-width:760px;margin:0 auto;padding:32px max(5vw,16px) 64px}
+.flag{display:inline-block;background:var(--off);color:#000;font-size:13px;font-weight:700;padding:4px 10px;margin:4px 6px 0 0}
+.flag.hold{background:#5a1a1a;color:#fff}
+.mic{display:inline-flex;align-items:center;gap:10px}.mic .dot{width:12px;height:12px;border-radius:50%;background:#fff}.mic.live .dot{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.2}}
+.day{border-top:1px solid var(--line);padding:16px 0}.day ul{margin:8px 0 0;padding:0;list-style:none}.day li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed #222}.day li span:last-child{white-space:nowrap;color:var(--soft)}
+.sub{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 16px}
+@media(max-width:900px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){#login{grid-template-columns:minmax(0,1fr)}.hero{border-right:0;border-bottom:1px solid var(--line);padding:40px 20px}.hero img{width:min(56%,280px)}.g2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft)}.stack td:empty{display:none}.pr{grid-template-columns:minmax(0,1fr) auto}.pr .track{grid-column:1/-1;order:3}.bar img{height:32px}.bar .who span{display:none}.when{grid-template-columns:72px minmax(0,1fr)}.row2{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}.mic.live .dot{animation:none}}
+</style>
+<link rel="stylesheet" href="css/extras.css">
+<script src="js/extras.js"></script>
+<script src="js/wearables.js"></script>
+<script src="js/events.js"></script>
+<script src="js/nutrition-data.js"></script>
+<script src="js/nutrition.js"></script>
+<script src="js/train.js"></script>
+<script src="js/coach.js"></script>
+<script src="js/exercise-data.js"></script>
+<script src="js/exercise-library.js"></script>
+<script src="js/builder.js"></script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="demo">Prototype for review. Demo logins only, not real security. Entries you add save in this browser only. All client data shown is sample data.</div>
+
+<section id="login">
+  <video class="bgvid" id="bgvid" src="media/hype-reel.mp4" poster="media/hype-reel-poster.jpg" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1" disablepictureinpicture></video>
+  <div class="hero">
+    <img class="logo" alt="W Legends">
+    <p class="tag">If it doesn't challenge you,<br>it doesn't change you.</p>
+  </div>
+  <div class="signin">
+    <h1>Legend Portal</h1>
+    <form id="loginForm" novalidate>
+      <div id="loginErr" class="err" hidden>That email and password don't match. Check with your coach.</div>
+      <div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div>
+      <button class="btn" type="submit" style="width:100%">Sign in</button>
+    </form>
+    <p style="margin-top:18px" class="soft">New to this? <button class="btn ghost" type="button" id="startIntake" style="margin-left:6px">Become a W Legend</button></p>
+    <div class="creds">
+      <p class="small soft" style="margin-bottom:6px">Demo logins. Tap one to fill it in.</p>
+      <div id="credList"></div>
+    </div>
+  </div>
+</section>
+
+<section id="intakeWrap" hidden>
+  <header class="bar"><img class="logo" alt="W Legends"><button class="btn ghost" id="cancelIntake" type="button">Back</button></header>
+  <div class="x-intake"><aside class="x-intake-photo" aria-hidden="true"><img src="media/christian-floor.jpg" alt=""><p class="disp">Be your own Legend</p></aside><div id="intake"></div></div>
+</section>
+
+<section id="app" hidden>
+  <div id="previewBar" class="preview" hidden><span>You're previewing what this client sees.</span><button class="btn" id="backCoach" type="button">Back to coach view</button></div>
+  <header class="bar"><img class="logo" alt="W Legends"><div class="who"><span id="whoName"></span><a class="btn" id="bookTop" data-book="book" href="#" target="_blank" rel="noopener">Book session</a><button class="btn ghost" id="signOut" type="button">Sign out</button></div></header>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <main><div class="wrap" id="view"></div></main>
+</section>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAlgAAAFtCAYAAADbORRfAABV0ElEQVR42u2dd5hkRfW/3zOzCVhYgoAKIoiAgICY8GcAFUQFFcGAOSAqooCgIDlIkpyRnAWJBqICiiI5B8k5510WNu/M+f1RNV+atqenZ6bv7arbn/d5+pnU07fuqVNVn6pbdY7RBtx9bWB1oAcYA4yNX3vjq6f27UB/zfcDL5r8runl41eL1xm4Vk+D9zV6NfvM+q/1n1V7HWtwzUbvr/0sq3k1o79BmWv/zxr8bqjPH8rGXnNd6j6z1s7eoF4ZpDwM8nn19uutue9+4DXgBDN7mURx90WAHwMTov/X28Ma1IfXvK+/iW/U2siHsOdgdUFdXfQM4fM08C9a9Ccf5JqDtbtmbadVf/JB7NXo2tagzdSWq3+Q8jNIf0UTn7YhbMwQdu9pUhe1/tMXv++ruYc5wFzgLjO7goRx97WAT8dxY4C5g7QLmvhgs35vOGOLN2gvNkifPJSvNPKrnrrvexq0gf4hymw1PlJvF2/Shoay31Bj7WiwFr963RjkQ7SDvpp+tPb72cCs+PVPZjalTL8e06bPMeAAhCiORYFfJ1y+GcB6wCdUVSIx1k9cXC0MnAIsraoSBXErcE7ZF+1p0+dcCZykOhQFsqm7L5tq4cxsOrBjXDUQIhVOAS5LvIw/lLgSBdIH7Gxm07IUWGbmwKHAK6pLURCTgK3dvSfhMl4HnKmqEonwAnCAmfWnWkB3fzvwM1WVKJCLgcs7ceG2DVZmdhdwtupSFMj3gVVTLZyZ9QF7E/aMCdFpDjOzexIv4ybAsqoqURAzgd3MbG7WAityQJw1CVEEE4Hd3X1MqgU0sweBI1VVosPcDRybcgHd/T3Ar1RVokCON7PbO3XxtgosM3sUOEp1Kgrk88BnEi/jUcBDqirRQfZN/NRtD/BLYEFVlSiIh4F9OlmAIvazHA08pboVBTEO2CHxVaynNdEQHeQq4KzEy7gq8F1VlSiQ48zsuUoJLDN7CdiP9sTMEKIRHwe+mXgZTwPuVFWJkpkB7BMPHiWJu48H9gfmVXWJgrgLOLnThSjqRNYfCHsAhCgCI5woXCjZApq9AuxFCJYoRFn8nRA2J2W+BHxSVSUKoh84xMxerKTAMrPJcYYiRFGsDmyctAo0O5dwRFiIMpgD/C7xsAxjgV0I2Q6EKIIH6EBQ0dIEVuQc0g9wJ/JmW3d/S+Jl3BV4SVUlSuAk4MbEy/g9YBVVlSiIfmC/TgQVLVVgmdlswg7+11XnoiDeRYiNlSxmdichmrYQRfISsHfiq1eLorAMolhuBc5PpTCFRsU2s6uBC1XnokC2c/d3Jl7GQ4GnVVWiQI43sycTL+P3gBVVVaJAjjazZAI9l5F25EDgVdW7KIjFgB3d3VItYAzbsBdh+VqIdnMXcEjKBYyToF+qqkSBXE44YJcMhQssM7s1tZsWlWNjwqb3lDkduF5VJQpg7xROTA3BFsCSqipREK8Du8atSd0jsCL7oo2+ojgmAVunXMC46XIPFLZBtJeLgAtSLqC7Lwv8QFUlCuQMM0tuAluKwDKzp0g8L5bInq+5+4cTL+NVwCWqKtEmXgR2NrM5CYsrA7YHFlF1iYJ4krAVKTl6SrzWCWijryiO8cD2MUp0ksTl632B2aou0QZOMbM7Ei/jh4Cvq6pEgRxlZg93tcAys8dSVZmiMnwRWCPlAsZl7JNVVWKUPAYcmXIBY0LnHYEFVF2iIO4Bjkm1cD0lX+844Dr5hCiIMcDusWNPmf3Raq4YHYea2ROJl/HzwBdUVaIg+gl5N5ONUlDqQGRm0wkbfefIN0RBfALYKOUCmtkjwOGqKjFCHiRsuUgWd5+PsPeqV9UlCuJa4E8pF7D0mb6Z/Q1t9BXFMQb4VezgU+Z44CFVlxiudgH2TSUVSBM2Bj6u6hIF0QfsHhdtJLDq2BeYKh8RBfERQtToZIkJ0RW2QYxk1n5+ygV094nAL1RVokDOIpzKTppOCaybgPPkI6JAfuHuiyVexnNQ8FHROrOB35pZ6pPT7wKrqrpEQUwFDjazPgmsxrP3fsJG31fkK6IgViL9VazZwH6qKtEiZwJXpFzAmNB5R7T3ShTYDszsthwK2rHTVmZ2P3CYfEUUyFbuvkTiZfw78GdVlRiCF4ED4uQ0ZTZDKXFEcTye06S008fZTyVEYRWiCJYkbHhPORH0bGAX4DVVl2jCkWZ2T8oFdPcVCTkHhSiKY2NMTQmsFgaXx4Gj5TOiQH4ErJhyAc3sbhI/di86ymOEU6epswOwqKpLFMQDJB5cNymBFTk5Gk6IIlgA2MXdU98TcgRazRWNOcTMnk25gO7+UeCrqipREHOAPc0sq5X+jgssM3serWKJYtkA+HTKBTSzR4FDVVWijuRXN2PmhF8C86i6REFcSzh1nRWppBQ5GrhZPiQKYh5gx5T3YkVOBO5QdYnITGD71IMpEnKAavVKFMkBcb+qBNYIZu9zgH1Q0EVRHJ8k8bxoMafW4YRo3UJcBfwt5QK6+0KEgLmm6hIFtoN/5ljwlJLiXgr8Q74kCmQHd18g8TL+EbhRVdX19BES2aY+6dwYWE3VJQpiFrBHBqu4aQssM5tJSKGjRNCiKP4f8OWUCxg7kp2AGaquruZo4D8pF9Dd3wJsq6oSRU44zeyqXAvfk1h5ribxPFsie3aMA0PKXAWcrarqWl4gnBxM/VHxVsC7VF2iwHZwUM43kJTAirmF9gamyLdEQawA/DrlAsZ2sC/wqqqrKzkinipNFnd/O4mnohLZc4KZ3SWB1d7BRUEXRdH8xN2Tnnmb2QMobEM3cht5hK35GbCUqksUxBOE2IBZk+TJD3dfCriGvHJaPQhMjjbtr7Otx9/1x+89/r0XGBOF7sD7+2veP/C/tZ/jNe+j7vNskPqt/+p1n1X7/oFy9QJjgfcA4yvYgA83s60SXyVYHLgOWEb9bVfgwMZmdm7ifvmu6JeLVbAOHgNeJhwyaNQP2yB97UD/3lfXr9a/3xr0641+V/tzbX/dV3MNj2NH/av+2gDvAyZmVA9bmpkEVoGNeBvyev56JrBpE5t6E/tbC+9t9jdvsS6thc+v7xR+UIWZRAOeBz5lZvcmPphtQQjdkBqPRBv21vlTf4NJwXD6IGvSLmgw2ai/3sBkpWeQwXAO8DZg6QRtehmwQcrxfmIsuYMJgUWrxlPAJwiJtX0Q/23FJ9s9zvogomuoccTi+94DXA68JZN6uB9YI4atkcAqqCHPC/wb+EAmtpwJfNrMrqvUlNp9ntg4P1bBDvXcuGLgCdt//mj/NRK03Y+bzLTbIbAG66Nqr9dfN8mwBgKrlvHAnwgnSlNiGvCF1E9Mufv7Y788X8X6Age2NbODqNqNuZ8GfDejetjEzE6pgu0tccf4cuzIx2Riz4uBjXKMODtEPawLXAiMq1jfMwf4rJn9M3H7bxjbQWr5FNczs0sz8+WtCSvjqfV955jZxonbbiwhXcmXKzjZuh1Y28xeqVjf/SngImDeTIp8U6yH16pg/57Ey3cJcEVG9vwssE7Veh4z+ztwQQU71bHAb9w99T1mfyWEbkiN38aV5lwGm6WALRMUV9OB/TIw4TrA+lST31ZQXBnwm4zEFYQTtK9VpQ6SFlhxJWgP8kmhMwbYLSY/rRoHAK9U8L4+m/qgEcM27El4jJQSqxMieefCz0hz79UJhBWUlAfrHkJ4k7EV7AMuja+qsVZmE/4rCHuZK0MOQuAW8lo9+SDwnaq1VDO7FTijorPXbdx9XOL2/xchjU5K9BICty6ewWx+Fd7YM5YSjwH7mll/4ib8CrBmBdv+TGD3mEmkMsS9m3uS3raCwZhBWEXsk8Aqd2CZQwi6+EpGNt0+JkGtGocAL1Xwvj4MfDGDcu5NOOmUEu8GNk98sOkBtgMWSaxo/cBBZvZc4vZbkPCoaUwF2/4ZZlbF3J9fAD6eUXnPI4T+qBRZPMoys9uBkzKy64rAD6vmLGb2GHBUBTujscB2qe/FitG99+CNk3OpsJm7L5+w6VYHvpVguW4BTsugfXyNfE5zD4fnCFsfKoW7jwF+nlGRpwJ7Z5DYvJoCK3ICITdRLmzu7ktSPY4lxECqGh8GNsmgnKcBdyRWpsWA3RMdbOYhrPyl1tc54dHg1MQH64WAbagmv48ZE6rG90kvDEkzDgOqWA/5CCwzux84JSPbLgv8tGoOY2bPAr+vaIf7S3d/a+L2nw3sQ3qrWF+PYVVSYyPgMwmW60LC6dDU2YwQqLJqPAgcWbWbcveFgR0yGtsfI4/E5tUWWJH9gEczKu+WcXNt1TgNeKiC97V8JqL4IkLw0ZToBfZKae+hu08Cdkmwn5sRB5WkN/S6+xJUd/Xq8KqFZYj8JE7uc2EfM5tcUR/LS2DFBvE7Qi6mHFgA2NXde6vkNGb2ArA/Q0fpzpEt3P09idt/JiFYZmp7FlYGfpWIODDCxvYU94adm0HE9l5gJ/JJrzIcbgNOrtpNxRyRP8uoyFeRxx7E7hBYkT8Ad2dU3i9TwTQzZnY8UMXTN4uQR561KwiZA1LjF+7+vgTKsQLhdGNqQUWfJ9H9anV8GPheRce9fcxsWgXv6+fAUhmV9/dmNksCK62BfRp5JYEeA+ySQbTwEXVUhHQzVeM77r5y4u3Ao/1Ti3o8Cdg9riB1aibfC+wGLJhg1Z1G2HeSOntTvXyDxEnh5VW7KXdfDfhRRkW+hrAPsdLkGnH8glhBubAWYbNt1fg7cHUF72u+KIpTz3RwIyFHYWpsQGej46+baHt7Ajg49Q297r4B8IkKtuu5wO/M7NWKiasxwM5xcpMDswiriDMksNIcWAZWsXLZizUW+HXq0cJHUA8zCQcPqrgXK5dAffuTZvDXneIm87IHm15CUMwU29rvMggqOi8hJU4Vg4peAvy5gvf1sTipyYUrqGZqomoIrMhfgPMzKu/7ga9X0If+STWXeucDtspA5N5PCD6a2mTjI3Qm2O6mhBXj1LiZPFJNbUheEcBbZSph1aRSk0F3H0s4jJBLjsjpwF5VDctQGYEVc3ftQojGmwvbuXulTuXEVEZ7xQ6samzg7mtlUM5jgJsSLNcO7r50iYPNYsDWKY6DwK5m9lrKThSDsm5R0bHuHDO7oYL39Unyepx7CtU8HFUtgRUH9wcIpwpzYRUqeDLHzG4Czqpg++gFdo4DT8r2n0t4VJta2IbFCI/Gy+pnNiOcHkyN04HLMvD3rwEfqmA7nkY1U+L0EB6HT8ikyFOAAzNIbC6BVcOhwNMZlXcLd39bBX3pQNJLRNwOPgV8PoNyXgr8LcFy/YjwuLDowWY10nyk+wIhz1rqG9sXiIN1TwXb8PFUMzDyxsDaGZX3sJhPtWvIvjGZ2VOER1S5PNNdGti+ao5kZg8BR1SwjfQCe7j7gonbfxZpptCZABxU5Ib3eHhkd2DhBKvm2Ezy3W0GrFTB9vsScGjVVk3cfVHC3qtceAw4ji6jKrOVFBPgNuOnccZdNY4B7qrgfa0MbNXJ2E4tch1pPjJfA/hGgZ//DdI8RfUoYfUk9cF6Waq79+o4M3u8gvf1g9gv5cLvzewZCawMMbPphEdUuTAe2DH1OEsjqIephFRGVTshYsCWwBKJ29+j/V9I0H7bu/viBYiDJYFdSS9iO8BZZvZkBv69BbBkBce3+4DDqnZT8eDI1hkV+c44+e46qjTAXwRcn1F5v0g1g/ldQDWDjy5M2KOSusi9BzghwaItTTGPxn9Gmsltn8xhcHf3lahuSpxjY97UKokrI6Tyymkf7/Fx8i2Ble0SQ4jOm9MeoHkI+x4qRQw+ujf5BIEdDt929/dnUM7fAw8nar+2JdJ29+USbUP9hFg/SQ/ucQV9B2ChCrbV+4BTK3hfKxJiveXCXVQ8oXNXCKzIeeSVQuer7l7FVax/EVYUq8ZChEeFqYvcp0jzkfmiwI5tFAc7k+bG9uuBMzPw549S7N64TtEH7GFmkyt4bzuTV47Ivbp19apyAsvMZhPSPLyWSZHHAHumHmdpBPUwC/gt8GoF28xX3P2DGZTzZCDFwIobx1x3o+VTwLcSvL+ZcXB/PWXniCcvd6SaKXH+HSfblcLd1yCk8MqF68kj/psE1jAG9+vj4JILa1VxFmlmtxICLFaNiYQ8e2MTt/8sQqaD1BKqjgN+N5qMBlEc/DZRcfAX4MoM/Hgd4NMVbJ9zgd/G4LtVY0tg/kzKOifWQ9euXlVSYEUOBl7JqLw7x7gmVeN4QvTeqvHl+Epd5F4eB/zUeA+wzSj+f2vC463UmAnsZ2Y57D/cnnCauWqcTQUP2bj7J4GvZlTkP9Plq1dVFlhPAidmVN5lgJ9kEGdpuNxFNTeaAuzi7jnMJvckpApJjc3cffURDDRLE7YBpMhRZnZbBoP1plTzBPOrwO8yEbjDqa/5CAndx2VS5CmxHroioXPXCawYtfcQ4Plcigz8inCUvUr14IQceU9X0M1WIQT7S70O7gGOSrBoCxFOsA1noOmNgjHFhOmPE9J2pT5YL0I45l9Fjjezuyt4X18B1syovKfGLSJdT1VXsDCzZ3Po8OoGnN9UtB72pnrBRwG2zuTR7tGJitwN3f3Lw3j/+qS5sR1CnrUccnFuTl4RwFvl6UQnEqMVxIsT0kDlwvPkFfRbAmsUnAzcn1F5v5VJnKXhcgbw3wre1zLALzIQuY+TZtDLMcAOreQpjBvbt0+0z7qTNIO71ttwVUa39y1lzjGzxyomrixOupfJbMx9GlF9gWVmuanp+anmKtZrwP4VdbOfxFxummyMjA8DP2xl8kHIaZjcOEhIJpx0aJgYN+xXwIIVbIMvAYdX8L6WBX6UUXmfBY7Q3qsuEViRPxACX+bCl939sxWshz9RzRQ6b40DV+oi96WEJxvbuPs7m4iDRQgnB1Psr64HzsrATz9MNYOKOnBA1VavIpsDC2RU3t91Y0LnrhZYZjaDkAB3ViZFHkfY2zO+YvXwOnAk1dyL9V13f28G5TwR+FuC5XoHsFWTv/8IWDXBcvcTYv3MTFqBuI8hRAAfV8G2dzsVTCTs7u8Cvp5Rke8mbAUR3SSw4uB+GSEuRy58Fli7glVxPnBhBe9rIrBdHMhSbgcO7EaamQ42bxQh392XJ919Q6fEviV1Pgd8vqLd+0EVDWb5M2CJjMq7n5m9gug+gRXZi3xS6ADs7u4TKyZ0++IA/3IF/evrpLlHqL4ObgDOSbBo44G9G6zcbgMsnmB5nwN2Tb2+o+jfoaJ9/VXABVW7KXdfhgxCwNRwGfBHyakuFlgxPsofMiryh4CNK1gPtyc6wLdDIGyXSVkPIM08ketSE4bB3dcCNknUhoeZWQ6npTbOQfiPgD5CYNcZVbqpeHJwR9KM9daIaYTVqyqmJhr9eNdNNxtnBtcSNibnwD3AR1I/oTSCelgauBlYpGIuNhvY0MwuyaATP5A0H709AnyQkMvsSsLm7NS4D/iUmT2XeD0vTFjlWaWC3fnlwHpVG9jdfU3gCmBsJkU+CdhUJwcb002PCDGzR8krGN1KwBYVrIfHCJH2q8ZAIuMFEre/R4GV4grMu+IMfutExRXAIamLq8h3KyquZhFOrFVNXI0nZCrIRVy9DhwscSWBVa+4H86ovD+PK29V41jgoQre1yrAzzMQuc8C+yZavF8S9uqlyH8JCYVTH6yXiCK1ipxtZv+o4H1tSl4pcY43s/8iJLBqBpZnCHtQcuHtVDB3WIzLdHRF3ewnzeI6JcQZwE0JlmsM0JtgufoJp9ZezaButwbeWcG29TLw26rdlLu/FdgpoyI/T3WDR0tgtWFgyUl5f8Pdl6xgPZxONVPoLB1no6mL3FcJMeK0xN8a1wFnZjBYL0tr0fFz5AQze7iC97U58LaMyntyJo/JJbA6MLBMAw4inETJgcXIIOfdCOqhqikuAH7o7jl0mBcCF6srHJJZwD5mlnTAYnfvJZxmXbiCdfA0FVz1jod+vp9RkZ8EjleXIIHVjLMIp5RyYTN3X7GC9fBH4NYK3tcSwBbxxF7KIncOsA9phm1IifMJJ9dS533AdypaB4eb2RMVvK+tgKUyKu8JZvaIugQJrGYDy0xCAL5cBpZJwL6pD9gjqIephICNMyvoZlsCy2dQB9cBp6g7HJTnCClx5mRQ1m2AeStYBw9W0Ufd/d3ktXr1OCHlmZDAGpLbySNR6wDrkVd+qla5jBD7pWrMB+wWH9skvzoAvKAu8X/HQGB/M7s/g8H6/wFfrGg9HGhmlfJPd+8hrF4tlEmR5wC7KCXOMCavXd97uq8A3BIHwxy4C/hw6glmR1APHwWurqDonwGsb2b/zKAO9gW2V7f4Ju4G1jSzyYnX3QRCvtXPVrAOrgE+UbV4SzH35lUZjT2XmNn66hJap9tXsIgz05w27K1CXnmqWuUG8kpl1CrzEB5F58D+hEcx4g12Sl1cRTaoqLiaTng8WzVxNZawNSIXcTWNkM9XSGANm0OARzMq7y/cfbGKCd2+2OE8X0H/WsfdN8ygDiYTYsQpbEPgH2Swsd3d5we2rWgd5HK4YLism5kgPhO4UV2CBNZIBpYngGMyKvLKwLcrWA+PAUdU0cWA7VNPoRM5F7hNvQKzCft+ckgmvAXwgQrWwTRCaIyqrV7NA+xNSK2VA9MJ+xD71C1IYI2Uk8gr6OVWmcRZGi6nEBL+Vo0PAxtlIHKnoEcBAH8lHL5IfbCuckqcc4EHKnhfPwZWy6i8p5vZQ+oSJLBGM7C8RNiDkotKfyfwswrWw9PAfhV1s1+5ew4BIC/MQVwUyFTggExWTn4BvKWCdTCZkEi4v0o35e6LAj/NqMjPAYdJIUhgtYOzCaEbcmHLeAqyapxK2P9SNd5LBilMzGwusAfhEU03cqaZJb/fJOa7/H5F6+AoM7urgvf1dWCljMp7pJndK2kggdWOgWUWIZHonEyKPAnYNZM4S8Oth0Myqofh8Osc8kqa2fXAeV3YDbxEyM+YA1uTV/66VnkYOLZqNxUPJv0yoyI/ApwoZSCB1U4uJey/yIUNgI9UsB4uJjyqqhpvBX6dSVn3Bp7psvZ/uJk9nsFg/QFgk4rWwbFm9lQF7+vnwLszKWsfsJcSOktgtXvmPgfYl5DcNQfmA3aOUYGrVA9OWE18vYJu9l13XzWDOniQ7tp/cR8ZpAGJ6bK2AOavYB3cAxxXtZty93cAm2VU5H8Dp0kRSGAVwa3AGRmVd13gSxWsh7uBcyp4XwuTz6OC4+Kg1w0cnElQ0Y8D36ig/fsJ4QAqlXg8CuLtgVxiF84F9lNYBgmsombuTjjJ9mJG9fhLd5+3YvXQRzjZ+WoF3WzjmCoj9TqYQlhJnFvxZn9TDmLe3ccDOwHjK1gH/6Ka2Rw+BHwno/JeBFwpJSCBVeTA8iBwdEZFXouQDLpq9XA/eQWBbZV5CWEbcgg2+KeKd7hzCClxchDyG1LNlDizgN3iCdbKENv3XsACmRR5OiGhc9UnVKUwRiZoymGEDeTLxZ/740y+n8HTiXiD7z3+T3+duO2NddBLiPY9kHy7/vtaBq7tNYPD7Pi+j7n7+VWLfEzYF/MB4B11tumrq4tGtq99f+37vMFko6dm0tHT5L2D1febtGHde2qvPTu+FgXeDjyWuMid7e47EB5tzldj0946/663rzewSU+D99S2jZ6atjFwnfr3Nvo8BrG31flAfVsy4GIzyyUdyxqE5PREGw3YvafGHr01P/c2mEwP2Kevrg3V11ntZzayY7N+qrZe++rqY6BuB/4+hhAi55oKjiHLxPu7IdpxTJ1NG/Ul/U38uKdBHdDgPT0NfL22vvtr6mLgbz3AX8zsbg39beo7ZYIhZyBjeXNKg+GKF2/w82CdVCt15E0GEzezmV1SDyOpi2b/Z0MIpLbeTq1AzmWvg7tPqOu422Ujb2J7o/jciDNymZTER4T1osaHGHSHsruPcIywYdSrN/Eby6kOhllfvTWiqlndjOTeRzJuNFsYMGBmFetBCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhEgAkwlEN+Du44EJwLj4Ggv0xjbgQD8wF5gJzABmmFmfLCeEEKX1073AvDV99DzA+PiaGH/uBXpiv90HzAamA9Nq+u+ZwEwzmyGBJcToG+ZY4C3Ae4FVgKWBBWJDnCc2zgWA+eJrQmzAAw11LjALeA2YDLwKvAJMAV4CngIeAh4HXjSzWbK6EEKMuM8eAywMLAusBqwMvCP+bt74mgTMH/vwMUN85IzYb0+JX1+LffczwCPAPfH1ipnNKUVgufsywKJxoLH4dSgh5nV/swa/I64KOPCCmT2UUcVbrPSF6uxidS+vu0+v+Z3V2c3qbOd13w8ldhvZ3Aapn2b1xSD/16hc1Nz7a8BdqazquPtbo5haAVgDeD/wtiiexhdxyTgrmh4b7C3ANcB/gds7PVMaZCb43igiB+q5p86Pe+r8yOvu1xr4sQ/h6z1D+KA38P3h+LcNUg6va0eD+fM9Zja1RRvOC6wY/ckGadPW5F7rf99TVwfjgPvN7IGE/GZe4H28sbprLfRJjerLGtRXP/A6cIuZ9Q+zXG8BlhvCL5r1a4PdizfwEerK3F/zvdXUYW9NXfogfefANefE/mNqHOBf6VJRtULsq1cH1gTeHYXUPCVcflbsv58A/j3Qf5vZ3UUKrDOB9RoIiFYHfpoIrAGn/DuwsZnNzcQJ5gEuBD7QQGA1EpWDDTo0sV87BRbD+P/B/qfRgFd7nfuA9czsuQ7VyXhgCWAt4GvAMrFxjumwu7wO3AvcCpwH3GFmLybgw0sBVwEL1tVjo4nCUAKrmbChxcG12eRisD6l1TY02Gc1uu43zeySFm34IeCCONGiicCixT6ydnAe+N39wPpm9nAifd9HY3/dM0yBNVS/NFBPLwErmdmUYZZrM+CAJnZvRWANJvybCSyvm0DXC+WeQfr0+jINrJC/HldXJscVl8nAs4QV8vuABweEmJm9WgFBZXES/BXgc4QnC0smVMTngTuBvwIXm9mj7fzwgSW6SQXfxOJR7c/NxC96oxMsiBhg/rga0gmh8DXgk8BnO1GGIZgIfCi+fgo84u5/BC41s/90sFzjCY9M55frvolJw7ThQoRV0aJYATjJ3b/Y6spawSxQ8P1Oiv3rcJkvtrVcGR/vYeEW3jsTuNvdrwZeBm4A/jHcVb8OC6uJUVStA3yVsCUjRRYHPhNf+7v72cBFZnZ+uwRWGfRk1hgswzKXZZcyGmcP8EHgF7GBvi0jG70L2BHYwt2vBY4CrjSz6R2oq3657Kj6orJsuCZwtLv/pAN+0mhyWSR9DL5q2Yxu8uUJsf/7YPx5OvCMu98GHAfc3aknCS303YsBPwA2iZOHnJgnlv077n4DsD9wxWjaZE8JDSpXgTUGUW8TK6GBvh/4I/Af4LuZiata5iesuP0VuNjdN4j7oqoyUObKcOzSQ3kHgb4N7JKAfYru92yEvtnNE955CdshvgZcDlzu7oe4+3LxEVwKwsrcfcNYvv0yFFf1beBjwF+AS9z9k6MRPmU4bpkdVbeKwqxx99Xc/cgorL5Geo8CR8MnCXt5znP31Ur0X50SHl27LrsP2M7dv5eRAFW5OsN7gV8CdwCnu/snOtx3LwOcQdiDumrFbL0WcKm77+Xuw37MWVYn7GoT+WugIurR3Se6+86EjbU/p5zTJJ0a2L8cZ5+/cPei90ZJXLXHhlayjxw5mhlzhSeWeqLwv8xDWPm8xN1PcfcVOyCu1gOuBL5V4UWJCcBOwPnuvlIVGpNIj4Hjyu1snB8inNbcE1isS+y4KHAEcKG7Fznb0wpWnsJz/rgqsaqq6k1oBWtwJgLfB66PKy2F96XxkeCvgPMJJ7q7gfWAv7v754bTCWt1SbTcrtrUOMfFY9eXEB6fdSNrAX9z92/KrUQdSwLHx9hP6kcksFplAcJKy5Xu/uUCxdV44CBC2IwJXWbjJYA/uftPJLASEBMVoi0rWDGQ4VHA7wlhBLqZtwKnxVnnWLmY2nUNHwYO7MAmZi/h80fSj0hgtc57Cfs9D47hEtrNNoQ9YN26Qj4BOKwVkdVToYYrgZW6QcPM5zhgU1nj/xgTZ53HRPHZTv+VD4+OTg8g3wd27rJ7Fu2hF9ga+Ku7v72NffjngV3lJ0wADnX3Tw0lsMpIfZJjR6/BqY2dbwxRcARhU6b4XzYB9ooxwNqBElWP3ofL3uTeiF3c/UclD8wp9q2K6TYyPkXYnL3wqCvNfQngQLrvseBgzAMc6+7LSmANv7xq0P/rK6MZbPYBfiwzNmVL2re6169JwqgFVgoHBcYCB7n7Z0ts5ymOB3PkuiPmI8C57r7gKD/nV8BKMuebWI4QAb6nkwIrRzQ4jW5wqp35/ArYTuZrafXgIHf/SBs+q08+3D4f7jCTgOPc/d0l+WCKzJXrjopPEw5OjCgNUgxP8B2ZsSEbDmabsja559ipaXBqw2ze3T8A7CbztcxE4BB3nyT/zdPnC2Ip4BR3X6QCffVIfFMLAaPnq4R9WcPtw40Q52pRmXDQNrNto9iGZQksdfZdSJwtHYYSDg+XjxA2vgtRy8eA35WccklUi52H2pjdgAnARomUfyYhAfZLwGRgRiLlei+wcf0vx6BI7qI1RhKm4btRLKTGNOBF4FXC3o5+wl6XCVEMLkhYSeokm7v7BWZ2/SjqS+3uf8n9UdMPgf8Ch3ZZvSkodnsYDxzs7p8xs5da/J+3Au/sQFnvBR4GbgCuqOmvB/bjDeQMHkvI1/h24P3Ax4FlKT8A6sbufqqZzSlbYIn8mcUwNprGaMI70Pk9HTOBhwipeO4CpsbZz+PAC8BMM/MYh2oiITbXWwnBHj8AfAl4VwfuYz7C5sn1zey1Efy/qW2PWmClKFB7o188aWbnFzSRItH7Fu3hfYQDNbu2+P4PUG4Ks38BxwOXmtkrw/i/WwiZQXD3pQjBnDcB1ixJoH8UWB24sVZgic5xFiFh55wGKw6NBsja2EY+yIBqLQyu1uAza19zY3n6YtnmAs8QlmRb5XuEfSOd4lbgUuCPwCNmNr2pGgmzjsnx9eBA/bj7HrGBbhRfC5Z4D58APgecm6j/OnAqcHeNv3gD3+qp8cnBEsxbnR/3NPDTWgHQX9cWvIFQ8Lpy9QFXD/P+UhRZY4GT3H2KmV0pgSVGwGbufoaZPdDCe1crcbK2M3CQmc0czYeY2ROElFNnE1Lc7AcsX3DZ5yU8sXmTwNIjwqFFSFGcZGZXVK3lxuPAnYp3dS8ht+HfzezlUTtBWD26GLjY3Y8j7I1an/IeWfza3f9iZrMT9F+AC83sAo1XpbMAcLi7f9bMnpLAahu3E7YPDAh9b1Fse4MJaw+wCLBwHHwXIKxMp8CiwCbuvoOZDTU+lzVR/quZ7d3WQTz0m3929/uAc4BVCr6HdYDDyxZYojHjK3pfHyUsQ5fJbMKG+t8Nc1l5OI31BnffAPg18FvKCbj3PsIq1l8TnYTMo2bcMVYCTnD3L41AgHd0DpaowOoDdjCzy9o84RxL2B+0LLAy8EFgXcJWhE7yA8JevudaEPNl2P74wjoqs/vcfRPgyoLvZwV3H2NmcylxFq7Ntt1llx+WfL3ngI3NbLuixFVNQ3UzOwDYHJhewr2NA748ggjvZfmWNh93ls8CB7j7uIrfZ1kLAW1fwTOzOWb2uJn9w8yOiMJmdWAzhvfIut0sDnxjCHE4L2EVrmjmAq8X3HffDJxS8H1MoiacRU9JHaSpQVfGLkPN1t5FWMEqi6eAjczsz6U6h9nJwF4lXW6jEcx2y/KtKgusnkza6JbAHh1IDF3FCW/hE5M4SXvOzI4F1ga+SdjH2Ak2GEKcj6GcvdrjgIVKuM5phFPkRTE2iqysOpBOiCsJrJGxBvC2kq71OvANM7uuQ/e6H3BVCdeZRIiBlKoIEZ1nW+DnMsOoKXUPWlzd+iPhQMuBlJ8SaHXCY8vB6KOcIK8GbFrCJOHJ+CqKidSs+JW1B0srWN3DJ0u03cFmdk3HHMSs390PjZ1j0XtE1mN4pwlN7SSbiVY76CUEIb13lCcLNR50pi+ZQogG/jBhL2lZj3wnEfLp3TbI32cAr5VUlvUIWSx2HOrU9yiYAlzbxBebndwfKrZgf7TXrFqBlWr2dAmszHD38RR/SmOA+4AjE7jtfxKW91cr+DrLuvt4M5vV4vvLWp2uusDKifmAQ939c2b29Ag/o9tXJDs9Vh0bBc82JV5zQ8IJu8EmkS+VWJatgBXdfbdRBFluJmRnu/uPCY/y6k+KNguNVBvuxev7BzPr72RjyjGqtATW8HkHsGpJ1zrdzF5MYOY5lRBpuGjex/DiuOgAS3fyXuAIdx/p6c5U+72u8LMYMmEnamIplcAaQxyieb5kM6wLXOHuF7r7N9z9vW22cb+ZzTKzmWY2I34d+H563Wvg77PNrC/+r8dX/8BrsGuNKakj1grW4MKzagKrjNAT04A/JXTfRxAixHucGfXyxgGS3viqDZ5ZO1Oq/7k2QOZcQviJWYSl7VcS81+RJhsC+7n7Vi3EOOqE34xkPOjvlsozs5nuvhvwF8p5VLggIdbVY4P8/d5YZ2X2KfMBX4ivF9z9FuBO4BLgfuC1Ah8jtg0FGu0s88cTHF4zsDaKsj4ws6FmE2DPIIN0zyCdZbMo8T0N6qsPmNVMnTegrJQyNwEPpFKJZnY3YZNxN04S5olxfnr435XqN2UeqB3sox8PlnWg4aww/k8jv6+/Xv8w/baZ/XIVqlsQshLspm42y7Hq8vhav4xxCPhwE4H1zzjR61TcxsWAz8fXbwiBYO9199ui2HqKkH3jgTa1+7YKLNG5jvVAQj4oqxmcGqbCcXcaiCJjeClymg3CjQaqB939B8N4FLdCSXa72cz65KZNKesR4Q7AprHztbrVhv5av64RVT1N/LYf6Hf3+uTijf6vZ5ABcq67D6z8TQa2MrOHutAHdnH3Z83sGDWHvASWmfXFNC9lCKwxNE/m/FwUXyskUkeLxtea8efZsZ2/4u7PATcTAoo+DTxtZpM7VdAxaHVpsEZWhl2WTNwOCxNOmbQqsN5eUrnulou2JLDKELtLxFeq9BECKnajwDJCENJ7zexfahLZcWXsexct4VrzNxF7M6LY2zVRO42LbXxxYEXgU4QnCtOA/7r7vcB/gWsIh6OmDeOw0KgFlhCD0T/MQXpiiYOmEK0wJ+FJZBn7WiYCR7n7p83shRbbfKoThrJEaSq8CFwHfKmEaw2V9utc4Bdx0p0L8xEefX44/jwzvp5192uAOwiPFh80s0eKElj9FWoc7e78up3eVusunkIpK3aLNnBXs80V1celOpH8EyHQ4zIFX2dl4BR3/5qZDRXFOlWB1XWZCcxsjruXtdd0gSHKcre7/55wwjFXJsTXgoSVrgF/f9Ldn4qC6+/ArcCzA/kEc3CmHCPGd82plSE6tZ5h1HFZA5nEr0TocPqenlH4WZG+dg/lPXb5PHBkjFWXY9sqy59TE+NlPdpeuIV8p/sB/65g//BOQqaMzYE/E4Ku/tHdf+7uS+fgTOrsqz9ID4QjyFL8xs5lS0Kan0YHBnpqbGItTCbqB3ZrMKkZOK05lzc2hBtvrLoMrCD2xb+dMYzI9UqDlT6LmNkZ7v7/YudeNN8nnL7dt8l7Un383q1Bc6fEtl/0YsjChNWdQUMfmNlr7v4z4FJCWIfKtkvgK/G1i7tfBpwM/Ge4h6u04iDaxVjKO8bbX1D5d6WchKMj5RnCRk1NaoY3aKZqi4FBcwdCDLkvlmCL3dz9fjO7YJD3zEncVt0msl4gpF+Zr+DrzB/776axpczsHnf/BXA6NUmNK8zicWLybeAydz8EuNrM5qTktBJY+Q5OrTIv5W1yL+rx7ewK1Z3aXPrMEwetqcBPGTwfXDsZDxzv7h/ITGBZl7ab5wlJ7cvwi5aeQJjZhYTQLK90UVsdQwh6+jfgorjq3JLAKitieW4dvjYJD2/2P25gwCiBvgLvtyqCN8c2V9SA6SX4/0iYVDNoPQt8FXikBJssDBzj7o3Cqszs4v7YSe8R6YuEFawyBETLNjaz84CvkVDA5xKF1rrAJe7+W3dfIAURoVQ53eF4ZZ0i7NYDCMNpR30SWMkzT92g9QjwdeDZEq79QcKm9/oxINX0I2WNVakJrBmEPZrpDZBm/wDWA/7ahW13QWCXKLTe3cxplSpHtINeFFctpXakU7Dp9z3jalJfDQxatwDbUM6jug0JgUhrxcvrXe4rmrwNT2Q9TFjJ+g0h4nu38THgQndfbTCBVYZD5ea0wwlPoEb3hi+VGfajG5lbUN3Jjwf/vyLtOA+NH6ufDexZkm22AX5W8/NM0tyH1a3+vADlHB6aywhX78xstpntD6xNOCj0aJfV0XuAP7v7ihqoRFEdW5mzv2712znDrDeJrDcmTCkO6g0Flpm5me0JHF+SffZy98/W+NhrCdZhf0l+klrfsgTlHB6axSgfj5rZPdFv30c4tHEpiT7eLIClgRPdfeH6gaqMTjjHAVF7sIa3j6eP8vYvjJXA0oy/BFsULVIn0PxgyLaEyNJFsyBwkruvFMXV1ATrsKyBOkWBNX8J15lOm1YuzWyqmR1HeAT9MeAAwgnZqVSb/wfs2AmBlaNYkcAanmiaQ3lhDsZ3aX1MH6b/yodHd5qy6IMC45v5spm9CvwEuL8EO70dOAlYrIsF1kCQ35RYvqQyTW13/21ms8zsRjPbjpAPcH3gV4Ro6c9RzZyyW7j7OgM/jNFMVwzRqbXqH7Mp5zgxwFu7tD6myCVHRKorWGMZ4uStmT3u7j8GLqH4R0VrEHLNvZzg5LWswTiZFax4AOJdJV3u5VaDZ45QbM0F/gP8x90Pj768CrAmIVfmsvFe35J5XzMO2NHdrzWz6WM0y217p1y12X+rs5rplLd3Y0V3NzPrtjoa7gqWKC+h/UjLNuTqhJld7e6/AQ6n+HRU3y6hHXtJ/1OW+CuKiVH0lsG0sm4qiq0pwNXxhbtPApYkrKAuD6wErBaF1wIMkYw6MT4Vy36dBFZnG/QdvBFY0AeZMfsgf/O6r1bz1Qb5/9q/DyRn7mnwP3PijPH+YcxmpwOTS6qb5WLZ53SRP/aTZhDIO4GHo/8MHHQYzGeNxnkevYXBzgf5Wu/7tfaaEzvyx3MWWJFjgHcDW5cgMBage0lp0rY4YZWnDDr6uC4+Dn8V+C/wz/+rDPeFYn+/Svz6bmB1YJnEtcvXyhRYnmEj6y/hGrsDFw9hJ2/x79ZiHdgQg93A4OTDSWxpZv3u/mxJ9bMCYWPui13U8b9K8Y9uRsKhwBlNhNBgvldEX1IvyPpHucpZ9D62lkObxPa1I+ERyne7UPh0Y6qc9Sl+xbJ2gpxepZtNBm6ML9x9TGwDCwArEgLmrkY4DLB4/JoCH3f38WMq1jhyUvQOTG/jc29PoAO5q6S6mQR8BjizzZ87T8L++AxpBvKbXeTejYoP6sOKHWdmM2Oi3bcB63SZwCpDaCQTaNTd5wW+UtLl+oGHsmiQ4fHic/H1APCXaK/xhFWt9xD2dH2asLF+YoeKuhSwkiJvd8esrCweisK06M6wB/iiu5/Vxn1YfcBZUbx5XYdbvxrjDcrjhL0DRe2ZeAZ4IUHf6ql4+7SUPt/Mprr7D4CrCI9LRDVZA/hASdeaAdybdUM1mwXcF19/dvf9CLGpvgRsRAgXUSZvAd4lgdV8NlP051dtk/aDhIB185ZwrU8RNkA+1KYGOpcQHG80s84DCxRYzw9TTHbjpuDc7m1EAs7Mnnb3TYHzyP/UVWr+3PkbDasxO5XUj0J4PPhAXRl6CFHZ146TzF4aPIKvmYDWft9sP/HA+wBeAnY3sycKEFxz49hwsLsfT3jisQPhkWIZ9AKL6RFhZp1r4jxBeExYxsmXxYFfAr9IpFOcn2KX9P8xzPePJv7TcDuSKgusJNuomf3L3X9NiF3VDZkN+kqq7xRsuW0UNmXxDI0PKL0X+HjB1z4zjhtFtpXXgAvc/V/AIZS3h3GZsnIRKiVPF8z+zWw2cEWJl/yhu38mkdvfmPDcvajZ+62JVnuv2mdnBJyZnQrs1iV9ZVl7ozr6VMfdf0RYOSqTSxusjjvlJP5+X4nj08uEpxQXl3TJd5UpsHITE0WLwqpG2r6K8sIJzAsc6+5Ld7hTXAzYrkCfuYXw+HW4oqwK7aTTAiv1NroPcEoXCNeychF2ZMLg7r3xlOjvKT8V2PUNxIhTTuDor8fHkWWJrBnACZSzIjqmrBvLcZarR4Qjb6z3l3i9ZYDz3P0dHeoYxwMHE2K0FMXFZja9S9uJ7q35gNEP/Jqa2EEVtWtlJwzuvjLwB2DvDoirp4F7BvnblBKuvwrln4i9saRFgNd7SnKo3FawynoWX7nBycxep5wEtbV8ALjY3VcvuWOcP4qrbxZ4mddGaE8rsa1UWWDlILJeBjYlBGkUGQgsd5/g7u9390OBywlbDDrBDYRAwY14pITrTwC2cvdxJd5zWWFlni9LYEF+iR2tQhVdNudQXuLn2pnQZe6+pbsXPgt0908CFwGbF9yGbqTBEn5Ck5q5VJeibVh7omq0IusR4DuUl01hVM1nBP9T1lOQuQX0Fb3uPtbd3+Lua7n79oSEx9cAWxHimnWKs+IqaCPuoJz0Z+sRVmHLYs0o7IrmoTGUt4K1kLu/TuO0LY0anbfYQJvFKKr9/IHvPYq9/iaOVYbAcmA5d3+ypkzNorJbk/v1FsvdaqR4qxlcBr72xc7nqXgEthl3Eza7r1dyZ7EYcBiwgbsfCfzLzF5pZ0dJOCG5CfANYL4S7un3Q/hppwekpdx9hTrBMJSPepP23qwNNDsCXt/mrUG7sVi+l+KBjEphZre7+zaEtDrjKyawyhqnfuXuX6vpk2uvXRuSoFGMvP74P9Pj9wsA7wDeDiwUf56XdAIa309YPRuMWwknDFcooSx7uvsc4MAic8zGAK5bltA/zgAeLStVznsIjzlm183YrIlwaLWBjlRgveLuPzaz5zsksIywQXVahwVWo9/XDlK1AmsW8BPCRvZmHf1Mdz8JWJfOnMr5dHzd6e7/Ac4l7DOYPNyo4+6+aOwgv0jYK/AhyotPcyfDD89Q9grW1lFwNhNY9W1zKHHVyI+9ic83E1iNfP0A4MQW22hunEY4zbpHxfRjWU9aPkF34MCJMQfgYP34XHe/sCSB1QPsD6zu7nuZ2T0FiKu3xba/Zgn38yLwSFkrWPMS8gWlxoLA80066aLJLUs4tB6K4K+EqLrv7WBZV42vzQmbOW9w9zuAqYQgdI8SlsDnxBnNJMJy/TsIq2GLAF8H3tmBsvcDh8RcXCkPSBPpXDqKkfKuqo6aMWfhnnFS8NMq3RqinTwFnN7C+y6k3Md33wQ2cvczCY9RL2nhiclQwmq52I//uMS+/Gng8TFd7Lhzh1D3rjbYkJb2N5nZHHffibB6NC6Bci9BSJmwUfx5VhRac6KYsVjO+ShvhaoZf2+xA2w2IGlQGp34LLofKOTzzczd/ZeEE7brdlmdidY41MxayW36AOHwxMollm088EPg28BjcVJ8IWHTfR8h8f1UwmO4ubEN9RL2VS0aFy0mEZ5irBUnzIuX3X+b2axuTpUz1AAkgTV6LgH+CHwvwbKNj40xRaYAO5tZn1yoEFrdf9GXaz8QH9P/GPgbYYtGFfpr0R6uA45v0Y+ec/ezgd92oJzjCPldlwe+VvP7yYRHcFPjRNnjxH8iYYUqhRX1y6DDUWsTnxFJYI3SLvEZ/raEZ95Ly3Qtc7iZ3aIBSQJrlCLrCXf/SZz9T1K1C8KWiG1j+phWOQnYjPDYOQUWiq+UBew9AyJDHXFj+mWChuJqWHYxsxcIG6FnynwtcSVhI6YoUHsMw9+znmiZ2dXA9uQXJkcUM6b9xsyuGaYPPU04NKExcWjmEk5CTh0QWN36bHuok0ZawRp8Vj/cTv7PwJ4y3ZA8CPw0Bmst0r9F6wNSFfqB4wgpWER3c7iZjdQPTqP8ANK5TpD/NPBDD9VO1qrBqb2MRnj+DthXwnVQngG+ZWYPt+nztCm4uXBq1d/z78xCHLWdKC/JbVF9shg5ZwA7j8KHZhKeRDwnUw7KVGCn2jhePXT3PixRYidvZjsCv6Ha0b9HwiPAl83sZg1IpTA3ERu2LZJ7C+1vKiFe2XUSWF3HicAvzGzaKH3oPkIcxNdk0saLCPV7Z7t5BWuo1Rg16GI6+gMI8UhelTUAuAn4gpndpAEpSYFlFWp7LxCOvj8uF+gKXgG2JWw7eLVNPnQhsAUhQLZ4g/OAQ+p/qU3uGqBGIkxH20hPIRy7va/LbfknYEMzu1f+WypzutWGZvYoYSVLE5xqczWwvpkd2O5wL2Z2KvAziaz/41zgh/ExqgRWi0JBe1ga26yvTY30ckIQxFO70I7Tgd2Bb8cTOkVNECSyGtPqClYl+0cz+wewS7dN7Lqob9kHWM/Mri/Qh04nRF1/ucvtfRTw/cEOJvXIcUUHO/on42z6J4R9SN3AXcBXzGwPM5tR8ICktt2YVicJVRapR9LgkYYEVrbMBs4BPmFmO7XpJPJQ/feFwBeAG7vQ3q8TYoNt2awf72aB1Wx2OpDkWBRsl7j5/XhCWoNDqO4GysmEaMhrm9llGpCyoLeqAiuedNoBuEjVnH2/8gfg02a2sZndWrIfXQ98jrAi2i2b3+8FNjCzY+MJXSSwRta5ivIa6uNmtk0UWqdRnef7rwNHAx81s93M7EXN+JOYXLXaB/RUuM3NIuyluTOTyZ14g2sJoW8+ZmbfGW7w0Db70WQz2wv4PGHLx6yK2vzxKCQ/ER+zD8kYFJ1VA1Ranf7NwPfdfU/CRvhNgHdneCsvEbLBH1zQJvah6JcPJz9YDzszQgHt7amYs/Bi4C0J11m3j1N9hMTLf48T0IcGooUn1HdfA1zj7ocBvybssX1LBWz/PHAKcMRw98yOofUTNVUUUD6EQ4sODU5m9hCwr7ufRHjO/03go8A8idvnCeBM4Bwzu00ThCRpdVVqIE5VUavZSYhgM7vR3X9KSMw+NlG/7DaBNYcQZuFa4CrCHtWr2xVuoWB/ug34tru/L/bb3wMWI6/V4LnAk4QVufPN7O6RfMiYEhpUjkLBu9guQw1MXnJjfR440d1PB94GbERIHr0q8K5E7HI/IZ7VxcBlZjYlkRn/eLlsQ3qH0UcU2Q+MSWUiZ2YXuPvuwN6JiNt2/V/qvExY7Z5KyObwLCFR8A2xX3m93WEWSvSp24Hb3X0f4JPAhsAqwGqkuQVnCuEQ0o2xL7/dzCaPygbu/sU4WFnd4DmG/81V2Bc77qGyzDdaHTJaO5VT/57aWZ7XNLZe3tgjYXV/r31fT81nepwZzCLsjTm10WDo7mOBTYF31HSA9eXwmt95g3u2QWZuXle++vd6g5ltre16GswEa23W06AevIFNxtTYxmtm631176/9O8DZMZZOR3H3d8aGunIUXCsA8wMLAOMKnFW+ToghdHcUVTcA/zWzp1LqKdx9IvB9YEJsJ17nFzbEZMNqfKVRO6v3//5BfLf2s3qj3/XW+Z436VO8wTWoaw89Tf6nUVu5pJXNwO6+JPDdaMP6CYYNscrSU9dPWc3MeFZ8PQ+cm8qjHncfB/wAWHKQfskHWYmqrYfa+uivGTNmx++nACeY2Zxhlm11YL0GZRpq/PG6/rNZv9yoPfTXfebAZ/Q28OP+Qco18LeZhI3gr8TXnCiwXgWmJTIxK9rHFgFWBD4ArAGsDiwc++0JJRZldvTFF4Bbgctin/6wmU0vYxVHiJwa7sQ4MKwQV7beCbwdWCT+fhFgvriqM5TfT44N79k4CD4XX/cTluqfGO3MRggh1G/7+Jp++93AUoQnFUsCSxAeLU6IffZw0vr1RzE7PX59PvbfLxG2cTwL3NXG3K8SWKLrGu8YwmrWgLAaFxvrOMKjn9pl6rlxRjk7NsiZwAxgZq5L9EIIkWG/3QPMG18DK/A9wCRgQWAiYS/uhPj7vviaG/vuV+Nrak2/PqOM2GBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEKLamEwgWsXdxwEfBPrqfKf+ewN66n7fH1998esAPTXvHXi/132t/cyB3w98ntd8Hez/aq813czuTsimPcDywHzAmFje3pqye82r9n6H/Oiaz7AGtqi102D9gTf5WluWPmBO/ArwhJnN6rBde2vsOiG+ehv4WjN/os6Xa/3T63yukU3r66pZPXiDerC6z3jWzB5IyHcXBt4BjIu27R2kvQ7mn97C920rbo2vzgZmxddTZtaPEBJYosMd6kTgL8D7h/AjG0Qw9dcNTPXvsyYda7MBzof4v9rvZwO/MrM/JGLTbwEHxkGqZxBxOti9WgsDUSP7DldgNfreGwxcDtwLfMXMXk1AuO4H/CgO/GMHEVfN/Ikm/tmKCGgmnJrVA3UCa+DvzwFrm9kTCfjteOBU4NM1wrVniPukBf/yFuwyUoE18Job/fVyYBMJLCGBJVIRWd8Azsr8Nh4APpyACJgIXA+sXCEX2czMjk3EV5cDbgHmr5B9jzOznyZg23WBS3hj1SpHPmVmV6lXF0XRIxOIYXIe8J/M72F5YNMEyrE9sFKFfOMW4OxkZo9mDwJHVqz9fdPdP9phcTUPsGvm4upM4N/qzoUElkgGM5sL7ElYZs+ZLdx9qQ4OUisAW1CdVeQ5wIFmNiWxcp0IPFOhJjg/sKu7j+1gGb4FfCRjG74M/E6PBoUElkiRK0lopWKEvDMKnE6Iq15gb2CBCvnEdcA5CU4IHgZOrlj7Wxf4Tod8dzFgR/JevTrezO5SNy4K739kAjHCjvYdwA3A2zK+janAx8vubN39c8BfCRuvq8AsYCMzuyRRX12U8Fh7+Qo1wYeBtczs6ZJteQjwy8zttqaZVWlVUySKVrDESFcGngQOzfw2FgD2iOEnyhqgxgG7V0hcAVwLXJGwr74I7Ez+j7VrWRbYpmRx9SFgk5znhcDeEldCAkvkwFnA45nfw5eBdUq83o+ANSrmB4eZ2ezEy3gBcE3F7L6Ju3+4xOvtSt6Pta8DzlC3LSSwRPLEVayDc78NYBd3n1DCCsAywG8q5gaXABdl4Kt9hJXD2RWy/YLAr8u4kLt/HVg/Y1vNBfYzsznquYUElsiFk4DbM7+HNYBvlLQC8M4K1f3rcdDqy6S8/wJOr1j7+6q7b1SwuFoM2Ie89+xeCVyq7lpIYIlsMLPXCSfi+nK+DWBbd1+kwEFqbeDrFav+v5jZvzPyVQd2A56vUhMk7CNctMBrbE7Y85Urc4FDtHolJLBEjvyJ8KgoZ1YCComQHSO27w7MW6E6fxU4IMMJwdPAQRVrf++NIqgI310N2Cpz+/yZsIIlhASWyG7Q6iOsYk3L/FZ+5u5FPML7KfDxilX7aWZ2R65lJ6RLqhI/b3fg3JjPcVvCXq9cmU4IgDsXISSwRKbcDJyb+T0sSZtj/Lj70sBmFavrZ8lw9apmQvA8cHjF6mRRwmPudvbpnwO+mbldTgRuVPcsOtLXyASijWLi3YTgowtnfBszCElgb2iTTU4k79hBjdjKzA7P3FcnAlcD76tQvcwCPm1m17bBPpOAfwDvz9gejwAfM7Pn1DuLTqAVLNHOlYGHCCflcs7xNQ+wt7uPb8MgtQ7lnE4sk9upwEm8eDjjt1Qr+Oh4YMc25Sn8DrB65vY4UOJKSGCJKnEqkHuer7UJAUFHI67GE/avzFux+t3ZzCZX5F4uBK6vWP2swyjjVcW9XDuS9xOOW2NfJIQElqgGcWXg4ArcylajPPr+BUJS3ipxIXB5hXx1LrAv1VvF2mOkgXPd3QjBcN+esQ2mA9ub2XT1yEICS1SNc4F/Zn4PywPfG+EgNT8h912VmA4ckEFKnOFyOSHMSJVYFfj5CP93deCHmd//FSgsg5DAElXEzGYQwjbMyvxWfhM37g+XTanW5mmAU83s6gr66hxgrwr4aj3bufvyw5wYGLAHYR9irkwFdjGzfoSQwBIVFVlXkn9i1UWBHdy9dxiD1PJUb/VqKnBUhX31TsJx/iqxGOHAyXD4POUmPi+CP8b6FEICS1SaA4EXMr+HbwAfalFc9QK7kHeYikb8Abi34r56PDC5Yvf0VXf/TIu+Oy9h79WEjO/3JeBQdbtCAktUHjO7Lw7OOTMv4bFJK1QxLMNk4OCqP3Ixs9sJicurxHhgtxY3vH8bWDPz+z3azKo+ERASWEL8H/uTf1qSddz9W0OsAIwj5BscU7H6OzrGN+sGDqR6K3UfY4jDGu7+NtqcwaADPFZBgSwksIRoujLwHGHDu2feTnZy94WavOd7wAcrVn1PAMd0ma8eUsFb29bdm4Vd+DUh2XmuOGFj++PqcYUElug2ziak0MmZlQhJmxutACxE2NhetdWrQ8zsqS7z1ZOo3hH/dwNbDuK7HySces2ZS4A/qpsVElii6zCzWYQTTbkHdPyZuy/X4PdbA++sWLXdQwVS4ozAV/uA3Qg5KavEZu6+cp246gV2AhbI+L6mAwfFoLFCSGCJruTfwGWZ38NSUUzVDlKrAptXrK76gcPN7OUunRBcA5xXsduaRMhTWNvnbwB8OfP7utjM/okQKfYlMoEoC3f/GCHKcs5HwV8D1jazm+IKwLnAhhWrqpuAj8UgnN3qq8sBN5P36k49c4Avmdll7r4wIdvCqhnfzzRgTTO7Vb2rSBGtYImyVwZOzvw25gf2jN//ooLiyoFju1lcRR4CTqnYPY0F9nL3ScA+mYsrgHOAO9SzimTHPJlAlLwysCzwH+Ctmd/K/sC3gCUrVkU3A58xsynyVX83cC0hon+VBPSlwCcJMd5yZQbwca1eiZTRCpYoV9GbPUz+q1gA21VQXAHsI3H1f776EHBqBSfV62UurgBOl7gSOTQ2IcpeGVgcuA5YRtZIir8CX9GJrDf56jKEVay3yhrJ8AKwVswUIUSyaAVLdGJl4HlgP8JpNZEGrxFWrySu3uyrj9JFwVYz4WiJK5FF/yETiA6tDMwD/B34uKyRBOea2ddlhoa+uhDwL2AVWaPj3AysY2avyhQidbSCJTq1MjCDkEJHKyadZwZwkMwwqK9OBg6WJTrObGAPiSshgSXE0FwVX6KznB5XBsTgnAvcKDN0lL8R0uIIIYElxBArAzMJe7HmyBodYyqwX0wRIwb31WnAAbJEx5gC7GZm2rcpJLCEaJErCcmgRWc41swekRla4hK04topLjaz22QGkdXETCYQncbdV4tCaxFZo1QeBz5pZo/JFC376rqEcBbjZY3SeBX4kJk9KFOInNAKlui8yje7AzhBliidsySuhu2rfwculyVK5XiJK5FlfyETiERWBpYibLReVNYohZeA95vZkzLFsH31Q4QV1/lljcJ5hhBU9CGZQuSGVrBEKisDTwCHyxKlcajE1Yh99SbgRFmiFA6QuBLZ9hUygUhoZWA+QgodBXQslgeBj5jZKzLFiH31ncAtaN9gkdxBWL1S3CuRJVrBEimtDEwDdkfBRwvVBsAhElej9tXHgd3kq4UxF9hT4kpk3U/IBCKxlYEJwIXAOrJGIdwIfMbMpsoUo/bVccA/gY/KGm3nQjP7kswgckYrWCK1lYGZwB4o+GhRHC5x1TZfnU0IlCvay3RgH5lBSGAJ0X6uBc6SGdrO3wgpX0R7bXqZzNBWzgFukhlE9pMwmUCkiLsvB/wHWEzWaAszgPXN7J8yRdt99ZNRaI2TNUbNVMIBjHtlCpE7WsESaSr/EFhQud/ax6XA1TJDIb56FSEulhg9x0hcicr0DTKBSHhlYGHg38DKssaomEM47n6dTFGYr65JWMWaIGuMmCeBNczsWZlCVAGtYImUVwZeAfYG+mWNUXEh2tNSNFejpOWj5WCJK1GpMUwmEImvDPTElQGFbRgZ0wlhGa6VKQr31fdEITtR1hg2NwLrKu6VqBJawRJpzwDM+oHfRaEghs8lElel+ep9wEmyxLDpA/aVuBISWEKUz1Xo8ctIeC2KU1EehxL2EonW+QdwkcwgJLCEKH9loC8KhcmyxrD4vZndIjOU6quPAofJEi0zCzjQzJRySEhgCdGhgesBFHx0ODwDHCQzdIRTgftlhpb4GwpxISSwhOg4+wNPyQxD4sARZvaCTNGRycBLwBGyxJDMBHaJK9RCSGAJ0cGB63G0KtMKTwInywwd5STgDpmhKacAd8kMQgJLiDQ4A7hbZmjKkWb2vMzQ0cnAjDgZUAy3xjwL7GdmLlMICSwh0hi4XgKOlCUG5RHgdJkhCf4E3CYzNOQIM3tMZhASWEKkxSnArTJDQ44zs+dkhiQmA6+jMBmNeBQ9whYSWEIkOXDNAnYibJIVb3AX8HuZISn+jGI81bO/JgFCAkuIdEXWZcAVssSbOMDMpsoMSfnpXMJerBmyBgD/Ao6TGYQElhBpsy3wkswAwHWE1RKRnsi6CvijLMF04Lcx/ZUQElhCJDxw3QccQIj71O3sbWavyQzJshvwWJfb4K+EtFdCSGAJkQGHAfd2uQ2uQNGwU58MPEk4nNGtzAUO1+qVkMASIp+Baxawe+zAu5FpwJ5mpg3/6XMUIYVRN3IicINcQEhgCZEXFwH/6NJ7v8TM/i0XyGIy8BJwYBfe+ivAwVq9EhJYQuQ3cM0A9qD7VrFeRznvcuMPwH1dds+/j8nahZDAEiJDrgPO6bJ7/htwrao+q8nAC8DBXXTLDwJHq+aFBJYQ+Q5cDhwCTOmSW54LHGhmfar97Dib7kkEfbKZPaMqFxJYQuQtsm4GTu2S2z3NzK5XrWfpp1OB/ah+Iuj/AseoxoUElhDV4AjgyYrf46soJU7unAtcU+H7c+AgM5usqhYSWEJUY3XgYWBfqh189A9xtU7k66dzgR2BqqY2uoPu2xMphASWqDynALdV9N6ejAJS5M+1wIUVvK9+YA8zm6YqFhJYQlRrdWAGIcFuFVexjjGzp1TLlfDTfkJcrDkVu7WLgMtUw0ICS4hqcgHVSx/zMNo0XDXuAE6v0P1MBXZUZgEhJLBEdVcHZgK7UK3go0eY2Suq3Ur5qRMOZlSlXk83s/+qZoWQwBLV5iZCzKEqcC9wpqq0kiLrdqqxIfwF4HDVqBASWKL6A1cfIWp2FY6Kn2BmL6pWK8vh5B8k9zilxBFCAkt0j8i6lfxjRt0PnKDarDT3ASdlXP7nUGw2ISSwRNdxBPBQpmWfDeweo3+L6k4EnHDy9dkMi98XfVQpcYSQwBJdNnjlPLu+EThftdgVfvoMsD/5hRe5g+5JUSVE621aJhDdgLv3An8D1s6o2DOB9czsn6rBrvHThaKffiiTIs8BNjKzi1R7QrwZrWCJblkd6COEbXg9o2KfC/xLtddVfjqZ8KgwFy4CLlXNCSGBJbp78LoO+EsmxX0NODBG+xbdxWXAPRmUcxZweJy8CCEksESXsxd5BHU81czuVHV15UTgVUK+ydSD5J6JVliFkMASInI/cGziZXwZhWXods4Grk/cR4+Ipx+FEBJYQqsD5sCRpH0c/hwzu0O11dV+OgfYFZiRaBFPNbPbVFNCSGAJUTt4PQPsk2jxpgFHqZYEcBUhaXlqPA8cpuoRQgJLiEb8Abg9wXKdTsg7KDQRGEgEPTOxoh1rZk+ohoSQwBKi0eA1mRDUMSVeAQ7WyUFRw42EcB2p8ChK6CyEBJYQQ3AuaT2COc7MHlS1iJqJgAOHkk4i6H3N7GXVjBASWEI0G7zmAnsnMng9gPa1iMZ+eitwWgJFuYZwulEIIYElREuD10kJFOXQmDNRiIb+0eGJgAO7Kem4EBJYQgyHw4AnO3j9Owib7oUYjMeBkzt4/XOBf6gahJDAEqJl4omo4zp0+T7gAK0MiCF8tJ+Qo7ATE4EpwD4KKiqEBJYQI+FI4OEOXPdO8smPKDorsp4Gju7Apc9W4FshJLCEGOngNQXYg7DXpEyOMbPXVQOiRf5IuatYU1BYBiEksIQYJecB/yzxeregU1lieBOBx4BjSrzk+WZ2jywvhBBiVLj7Ou4+x4unz903lsXFCHx0YXe/twQffc7dl5PFhRgZWsES4s1cRTmrSpcD58jcYriY2SuEsA1Fc7AC3wohhGjnCsH73H1qgSsDr7n7R2RpMQofnd/dbyjQR+9x97fK0kIIIdo9gO1U4OB1hLubrCxG6aOfdfe5BfjnXHf/giwshBCiiMFrEXf/bwGD1xR3X1YWFm3w0fHufkkBPnquu2v7iBCjRI1IiAbEhLZFBB89AnhEFhZt8NFZhL1Ys9r4sVOBQ2JgUyGEEKKQFYIJ7n59G1cGHnX3xWVZ0WY/Pa+NPnqULCqEEKKMwetz7j6jTYPXTrKoKMBHPxEPToyWl9x9BVlUCCFEGYNXj7uf1obB6353X0IWFQX56alt8NFD3L1X1hRCCFHW4LVCG1YIdpYlRYE+uuooTxTOcPf3yJJCCCHKHLx63P33oxi8HnH3t8iSokAf7R3lKtZhsqIQQohODGBLuPuTIxi4+t39h7KgKMFHV4thQIbL4+7+DllQCCFEpwawLUYweN3h7pNkPVGSj540Ah/dXpYTQgjRycHrLe5+1zAHr+/LcqJEH13J3V8Yhn/e6e6LyHJCCCE6PYD9ZBiD17XuPkFWEyX76NEt+mefHl8LIYRIZfCa2GKS3dnu/jVZTHTAR1d292kt+OjN7j5OFhNCCJHKALa+u88cYvC6QvncRAd99NAWEjprAiCEECK5AaxZepI57r6OrCQ66J9LxtOBg3GVu88jSwkhhEhtAHtfk+CjV7j7eFlJdNhHf94kdIgmAEIIIZIcvMzdjxrk0csGspBIwEcXcfeHG/jouUqJI4QQIuUBbHl3f75u8Dpbe69EQj66bVyxGuAZJXQWQgiRwwC2U83gNc3dPy6riIT8c5K7P1ib0FlWEUIIkcMAtoi73xYHrxNkEZGgj24e/fNZd19WFhFCCJHLAPbZOHgtJ2uIBP1zgRjzajtZQwghRE4D2Dzu/mltHBYJ++i67r6oLCFEefx/DEmFcDt6Tt0AAAAASUVORK5CYII=';
+document.querySelectorAll('img.logo').forEach(i => i.src = LOGO);
+
+const KEY = 'wl-portal-demo-v2';
+const COACH = { email: 'coach@thewlegends.demo', pass: 'legend', name: 'Christian Castano' };
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DAY = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const pd = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+const fd = s => { const d = pd(s); return MON[d.getMonth()] + ' ' + d.getDate(); };
+const fdy = s => fd(s) + ', ' + pd(s).getFullYear();
+const mmss = n => Math.floor(n / 60) + ':' + String(Math.round(n % 60)).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const today = () => iso(new Date());
+const byDate = (a, k = 'd') => a.slice().sort((x, y) => x[k] < y[k] ? 1 : -1);
+const sign = (n, dp = 1, u = '') => n === 0 ? 'No change' : (n > 0 ? 'Up ' : 'Down ') + Math.abs(n).toFixed(dp) + u;
+const first = n => String(n).split(' ')[0];
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2400); };
+
+/* ---------- questionnaire definition ---------- */
+const GOALS = [['strength','Get stronger'],['muscle','Build muscle'],['fatloss','Lose body fat'],['hybrid','Hybrid, HYROX or endurance'],['health','Feel better and move well']];
+const PARQ = ['Has a doctor ever said you have a heart condition or high blood pressure?','Do you feel pain in your chest at rest, in daily life or when you exercise?','Do you lose balance from dizziness, or have you lost consciousness in the last 12 months?','Have you been diagnosed with another chronic condition, like diabetes or a lung condition?','Do you take prescribed medication for a chronic condition?','Has a doctor ever told you to only do medically supervised activity?'];
+const AREAS = ['Lower back','Neck','Shoulder','Elbow or wrist','Hip','Knee','Ankle or foot'];
+const FMS = [['ds','Deep squat'],['hs','Hurdle step'],['il','Inline lunge'],['sm','Shoulder mobility'],['aslr','Active straight leg raise'],['tspu','Trunk stability push up'],['rs','Rotary stability']];
+const FIX = { ds: 'Heel elevated goblet squat hold, 2 x 30 s', hs: 'Banded hip flexor march, 2 x 10 each', il: 'Half kneeling ankle and hip mobility, 2 x 8 each', sm: 'Thoracic open books and wall slides, 2 x 10', aslr: 'Active leg lowering with band, 2 x 8 each', tspu: 'Push up position plank holds, 3 x 20 s', rs: 'Bird dog with a 2 s pause, 2 x 8 each' };
+
+/* ---------- program builder (rule based in the prototype; AI drafted and coach approved in the live version) ---------- */
+function buildProgram(c) {
+  const q = c.intake, a = c.assess?.last; if (!q || !a) return null;
+  const inj = q.injuries || [], g = q.goal, days = +q.days || 4;
+  const sw = (name, alt, area) => inj.includes(area) ? alt : name;
+  const squat = sw(sw('Back squat', 'Box squat', 'Knee'), 'Goblet squat', 'Lower back');
+  const hinge = sw('Deadlift', 'Trap bar deadlift', 'Lower back');
+  const ohp = sw('Overhead press', 'Landmine press', 'Shoulder');
+  const bench = sw('Bench press', 'Neutral grip dumbbell press', 'Shoulder');
+  const single = sw('Bulgarian split squat', 'Step up', 'Knee');
+  const M = { strength: ['5 x 5', '5 x 3', '4 x 2 heavy'], muscle: ['4 x 8', '4 x 6', '5 x 5'], fatloss: ['4 x 8', '4 x 6', '4 x 5'], hybrid: ['4 x 6', '5 x 5', '4 x 3'], health: ['3 x 10', '4 x 8', '4 x 6'] }[g] || ['4 x 8', '4 x 6', '4 x 5'];
+  const acc = g === 'muscle' ? '4 x 10 to 12' : '3 x 10';
+  const T = {
+    lower: ['Lower strength', [[squat, 'M'], [hinge === 'Deadlift' ? 'Romanian deadlift' : 'Hip thrust', acc], [single, acc], ['Hamstring curl', acc], ['Pallof press', '3 x 12 each']]],
+    lower2: ['Lower power', [[hinge, 'M'], [sw('Front squat', 'Leg press', 'Lower back'), acc], ['Hip thrust', acc], ['Sled push', '6 x 20 m'], ['Dead bug', '3 x 10 each']]],
+    upper: ['Upper strength', [[bench, 'M'], ['Weighted pull up', 'M'], [ohp, acc], ['Chest supported row', acc], ['Curl and pushdown superset', '3 x 12']]],
+    upper2: ['Upper volume', [[ohp, 'M'], ['Barbell row', 'M'], ['Incline dumbbell press', acc], ['Lat pulldown', acc], ['Rear delt fly', '3 x 15']]],
+    push: ['Chest and triceps', [[bench, 'M'], ['Incline dumbbell press', acc], ['Landmine press', acc], ['Dips', '3 x max'], ['Rope pushdown', '3 x 12']]],
+    pull: ['Back and biceps', [['Weighted pull up', 'M'], ['Chest supported row', acc], ['Single arm cable row', acc], ['Rear delt fly', '3 x 15'], ['Hammer curl', '3 x 12']]],
+    shoulders: ['Shoulders, arms and core', [[ohp, 'M'], ['Lateral raise', '4 x 15'], ['Curl and pushdown superset', '4 x 12'], ['Hanging knee raise', '3 x 12'], ['Farmers carry', '4 x 30 m']]],
+    full: ['Full body', [[squat, 'M'], [bench, 'M'], ['Chest supported row', acc], ['Kettlebell swing', '4 x 15'], ['Farmers carry', '4 x 30 m']]],
+    cond: [g === 'hybrid' ? 'HYROX stations' : 'Conditioning', g === 'hybrid' ? [['SkiErg', '4 x 500 m'], ['Sled push and pull', '4 x 20 m'], ['Wall balls', '4 x 20'], ['Row', '4 x 500 m'], ['Run', '1 km between stations']] : [['SkiErg intervals', '8 x 30 s hard, 90 s easy'], ['Row', '4 x 500 m'], ['Sled push', '6 x 20 m'], ['Kettlebell swing', '4 x 15'], ['Farmers carry', '4 x 30 m']]],
+    hybrid: ['Hybrid full body', [['Assault bike', '10 x 20 s hard'], ['Wall balls', '5 x 20'], ['Burpee broad jump', '4 x 10'], ['Sandbag lunge', '4 x 20 m'], ['Mobility flow', '10 min']]]
+  };
+  const heavy = g === 'strength' || g === 'muscle';
+  const split = { 3: ['full', 'cond', 'full'], 4: heavy ? ['lower', 'upper', 'lower2', 'upper2'] : ['lower', 'upper', 'cond', 'full'], 5: ['lower', 'push', 'cond', 'lower2', 'pull'], 6: ['lower', 'push', 'pull', 'shoulders', 'lower2', 'hybrid'] }[Math.min(6, Math.max(3, days))];
+  const start = a.d, wk = Math.max(1, Math.min(12, Math.floor((pd(today()) - pd(start)) / 6048e5) + 1)), ph = wk <= 4 ? 0 : wk <= 8 ? 1 : 2;
+  const names = { strength: ['Foundation', 'Intensification', 'Peak strength'], muscle: ['Foundation', 'Volume', 'Intensity'], fatloss: ['Foundation', 'Build', 'Lean out'], hybrid: ['Base', 'Build', 'Race peak'], health: ['Foundation', 'Build', 'Strong for life'] }[g] || ['Foundation', 'Build', 'Peak'];
+  const out = split.map((k, i) => ({ n: 'Day ' + (i + 1), t: T[k][0], items: T[k][1].map(([ex, rx]) => ({ ex, rx: rx === 'M' ? M[ph] : rx })).concat(g === 'fatloss' && k !== 'cond' ? [{ ex: 'Finisher', rx: '8 min bike or rower intervals' }] : []) }));
+  const scores = c.assess.last.fmsParts || {}, corrective = [], flags = [];
+  FMS.forEach(([k, n]) => { const s = scores[k]; if (s === 0) flags.push('Pain on the ' + n.toLowerCase() + '. Clear it with a medical professional before loading that pattern.'); else if (s === 1) corrective.push(FIX[k]); });
+  if ((q.parq || []).some(Boolean)) flags.push('Health screen answer needs a doctor\'s clearance before high intensity work.');
+  const age = +q.age || 30, max = 220 - age, vo2 = +a.vo2 || 0;
+  const tier = vo2 < 35 ? 0 : vo2 < 45 ? 1 : 2;
+  const cardio = { z2: [150, 120, 90][tier], hard: [1, 2, 2][tier], hr: Math.round(max * .6) + ' to ' + Math.round(max * .7) + ' bpm' };
+  const heart = (q.parq || [])[0] || (q.parq || [])[1];
+  const recovery = [];
+  if ((+q.sleep || 8) < 7) recovery.push({ n: 'Sleep', x: 'Lights out 30 minutes earlier. Aim for 7 to 8 hours.' });
+  if ((+q.stress || 0) >= 7) recovery.push({ n: 'Breathwork', x: '5 minutes of box breathing after every session' });
+  if (!heart) recovery.push({ n: 'Sauna', x: '15 minutes after strength sessions' }, { n: 'Cold plunge', x: '3 minutes, twice a week after lower days' });
+  recovery.push({ n: 'Compression boots', x: '20 minutes after conditioning' }, { n: 'Mobility', x: (corrective.length ? 'Your corrective drills plus ' : '') + '10 minutes of hips and upper back daily' });
+  const w = c.metrics.length ? byDate(c.metrics)[0].w : null;
+  return { name: { strength: 'Strength Block', muscle: 'Hypertrophy Block', fatloss: 'Lean Strength Block', hybrid: 'Hybrid Engine Block', health: 'Move Well Block' }[g] || 'Training Block',
+    start, weeks: 12, week: wk, phase: ph, phases: names.map((n, i) => ({ n, w: 'Weeks ' + (i * 4 + 1) + ' to ' + (i * 4 + 4) })), days: out, cardio, corrective, flags, recovery,
+    protein: w ? Math.round(w * .8) + ' to ' + Math.round(w) + ' g a day' : null };
+}
+
+/* ---------- sample data ---------- */
+const met = rows => rows.map(([d, w, bf, mm, waist]) => ({ d, w, bf, mm, waist }));
+const SEED = () => {
+  const cs = [
+  { id: 'jordan', name: 'Jordan Reyes', email: 'jordan@thewlegends.demo', pass: 'legend', since: '2026-09-08', trainer: 'Christian Castano',
+    intake: { age: 31, sex: 'Male', height: '5 ft 11 in', goal: 'strength', success: 'Down to 185 lb and a 405 lb deadlift by spring.', why: 'Wants to feel athletic again after years at a desk.', parq: [0,0,0,0,0,0], injuries: [], injNote: '', meds: '', sleep: 6, stress: 6, work: 'Mostly sitting', food: 'Eats out most days', alcohol: 4, exp: 'More than 3 years', days: 4, times: 'Early morning', likes: 'Barbell work, hates running', consent: { data: 1, voice: 1, photos: 1 }, done: '2026-09-05' },
+    assess: { base: { d: '2026-09-08', w: 198.4, bf: 22.1, mm: 84.2, vo2: 41, fms: 13, fmsParts: { ds: 2, hs: 2, il: 2, sm: 1, aslr: 2, tspu: 2, rs: 2 } }, last: { d: '2026-11-24', w: 189.6, bf: 18.4, mm: 85.6, vo2: 45, fms: 16, fmsParts: { ds: 2, hs: 2, il: 2, sm: 2, aslr: 3, tspu: 3, rs: 2 } } },
+    metrics: met([['2026-09-08',198.4,22.1,84.2,36.5],['2026-09-22',196.8,21.6,84.3,36.25],['2026-10-06',195.1,20.9,84.6,36],['2026-10-20',193.0,20.1,84.9,35.5],['2026-11-03',191.8,19.4,85.1,35.25],['2026-11-17',190.4,18.8,85.4,35],['2026-11-24',189.6,18.4,85.6,34.75]]),
+    prs: [{ lift: 'Deadlift', u: 'lb', start: 335, now: 385, d: '2026-11-19' },{ lift: 'Back squat', u: 'lb', start: 275, now: 315, d: '2026-11-12' },{ lift: 'Bench press', u: 'lb', start: 225, now: 245, d: '2026-11-21' },{ lift: 'Landmine press', u: 'lb', start: 70, now: 90, d: '2026-11-05' },{ lift: 'SkiErg 1000 m', u: 'time', start: 238, now: 221, d: '2026-11-26' }],
+    workouts: [{ d: '2026-11-28', t: 'Lower strength', x: 'Deadlift 5 x 3 at 345 lb · Bulgarian split squat 3 x 8 · Sled push 6 rounds', rpe: 8 },{ d: '2026-11-26', t: 'Conditioning', x: 'SkiErg 1000 m test · 4 rounds row, wall balls, farmers carry', rpe: 9 },{ d: '2026-11-24', t: 'Upper strength', x: 'Bench press 4 x 5 at 225 lb · Landmine press 3 x 10 · Dips 3 x 12', rpe: 7 }],
+    notes: [{ d: '2026-11-28', x: 'Deadlift is moving fast off the floor now. Lockout is the next job.' },{ d: '2026-11-24', x: 'Great reassessment. Down 3.7 points of body fat and up 1.4 lb of muscle since September. Your new block is live.' }],
+    sessions: [{ d: '2026-12-02', time: '6:30 AM', t: '1:1 Strength', who: 'Christian Castano' },{ d: '2026-12-04', time: '6:30 AM', t: '1:1 Conditioning', who: 'Christian Castano' },{ d: '2026-12-07', time: '9:00 AM', t: 'Recovery suite', who: 'Self guided' },{ d: '2026-12-09', time: '6:30 AM', t: '1:1 Strength', who: 'Matt Tralli' }],
+    photos: [{ d: '2026-09-08', l: 'Front' },{ d: '2026-09-08', l: 'Side' },{ d: '2026-11-24', l: 'Front' },{ d: '2026-11-24', l: 'Side' }] },
+  { id: 'maya', name: 'Maya Chen', email: 'maya@thewlegends.demo', pass: 'legend', since: '2026-09-15', trainer: 'Matt Tralli',
+    intake: { age: 29, sex: 'Female', height: '5 ft 5 in', goal: 'hybrid', success: 'Finish a first HYROX in March feeling strong.', why: 'Signed up with friends and wants to do it right.', parq: [0,0,0,0,0,0], injuries: ['Lower back'], injNote: 'Disc irritation in 2024, cleared by a physio. Flares with heavy spinal loading.', meds: '', sleep: 7.5, stress: 4, work: 'On my feet', food: 'Cooks most meals', alcohol: 2, exp: '1 to 3 years', days: 4, times: 'Early morning', likes: 'Rowing and classes', consent: { data: 1, voice: 1, photos: 1 }, done: '2026-09-12' },
+    assess: { base: { d: '2026-09-15', w: 142.0, bf: 27.5, mm: 50.1, vo2: 36, fms: 12, fmsParts: { ds: 1, hs: 2, il: 2, sm: 2, aslr: 1, tspu: 2, rs: 2 } }, last: { d: '2026-11-23', w: 138.2, bf: 24.9, mm: 51.0, vo2: 40, fms: 17, fmsParts: { ds: 2, hs: 3, il: 2, sm: 3, aslr: 2, tspu: 2, rs: 1 } } },
+    metrics: met([['2026-09-15',142.0,27.5,50.1,29.5],['2026-09-29',141.2,27.0,50.2,29.25],['2026-10-13',140.5,26.4,50.4,29],['2026-10-27',139.6,25.8,50.6,28.75],['2026-11-10',138.9,25.3,50.8,28.5],['2026-11-23',138.2,24.9,51.0,28.25]]),
+    prs: [{ lift: 'Hip thrust', u: 'lb', start: 205, now: 275, d: '2026-11-20' },{ lift: 'Trap bar deadlift', u: 'lb', start: 175, now: 225, d: '2026-11-17' },{ lift: 'Goblet squat', u: 'lb', start: 50, now: 70, d: '2026-11-13' },{ lift: 'Row 1000 m', u: 'time', start: 259, now: 242, d: '2026-11-25' }],
+    workouts: [{ d: '2026-11-27', t: 'HYROX stations', x: '4 stations at race weight, 1 km run between each', rpe: 9 },{ d: '2026-11-25', t: 'Conditioning', x: 'Row 1000 m test · 5 x 500 m at race pace', rpe: 8 },{ d: '2026-11-20', t: 'Lower strength', x: 'Hip thrust 4 x 6 at 255 lb · Trap bar deadlift 4 x 5 · Copenhagen plank', rpe: 7 }],
+    notes: [{ d: '2026-11-27', x: 'Wall balls broke down after 60 reps. Short wall ball finisher twice a week from here.' },{ d: '2026-11-23', x: 'FMS went from 12 to 17 and no back pain for six weeks. Keep the McGill big three every morning.' }],
+    sessions: [{ d: '2026-12-03', time: '7:00 AM', t: '1:1 Strength', who: 'Matt Tralli' },{ d: '2026-12-05', time: '7:00 AM', t: 'Small group HYROX', who: 'Matt Tralli' },{ d: '2026-12-10', time: '7:00 AM', t: '1:1 Strength', who: 'Matt Tralli' }],
+    photos: [{ d: '2026-09-15', l: 'Front' },{ d: '2026-11-23', l: 'Front' }] }];
+  cs.forEach(c => { c.program = buildProgram(c); c.program.published = true; });
+  return { clients: cs };
+};
+
+let db;
+try { db = JSON.parse(localStorage.getItem(KEY)) || SEED(); } catch (e) { db = SEED(); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
+
+let user = null, current = null, tab = 'train', metric = 'w', previewing = false, coachClient = null, tool = 'program';
+const bgv = $('#bgvid'); bgv.muted = true;
+const playBg = () => { const p = bgv.play(); if (p && p.catch) p.catch(() => {}); };
+playBg(); ['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (!$('#login').hidden && bgv.paused) playBg(); }, { passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#login').hidden) playBg(); });
+const show = id => { ['login', 'intakeWrap', 'app'].forEach(s => $('#' + s).hidden = s !== id); if (id === 'login') playBg(); else bgv.pause(); };
+/* the app, as js/extras.js sees it */
+window.WL = { get db() { return db; }, get user() { return user; }, get current() { return current; }, get previewing() { return previewing; },
+  get coachClient() { return db.clients.find(c => c.id === coachClient); }, COACH, DAY, MON, save, render, toast, views: { body, strength, training, photos, overview, program: programView, get sessions() { return sessionsView; } }, esc, pd, fd, fdy, iso, today, byDate, first,
+  /* old screen names still work: the Train tab maps them to its own sections */
+  go(k) { const r = (window.WLX || {}).route; tab = r ? r(k) : k; renderTabs(tabList); render(); window.scrollTo(0, 0); },
+  pickClient(id) { coachClient = id; parsed = null; render(); }, buildProgram };
+
+/* ---------- sign in ---------- */
+const creds = [['Jordan Reyes, client', 'jordan@thewlegends.demo'], ['Maya Chen, client', 'maya@thewlegends.demo'], ['Christian, coach view', COACH.email]];
+$('#credList').innerHTML = creds.map(([n, e]) => `<button type="button" data-e="${esc(e)}"><span>${esc(n)}</span><span>${esc(e)}</span></button>`).join('');
+$('#credList').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('#em').value = b.dataset.e; $('#pw').value = 'legend'; $('#loginErr').hidden = true; });
+$('#loginForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const em = $('#em').value.trim().toLowerCase(), pw = $('#pw').value;
+  if (em === COACH.email && pw === COACH.pass) { user = { coach: true }; tab = 'coach'; return enter(); }
+  const c = db.clients.find(c => c.email.toLowerCase() === em && c.pass === pw);
+  if (!c) { $('#loginErr').hidden = false; return; }
+  user = { coach: false, id: c.id }; tab = 'train'; enter();
+});
+$('#signOut').addEventListener('click', () => { user = null; previewing = false; show('login'); $('#pw').value = ''; window.scrollTo(0, 0); });
+$('#backCoach').addEventListener('click', () => { previewing = false; tab = 'coach'; enter(); });
+
+function enter() {
+  show('app'); $('#previewBar').hidden = !previewing;
+  if (user.coach && !previewing) { $('#whoName').textContent = 'Coach: ' + COACH.name; tab = 'coach'; renderTabs([]); }
+  else {
+    current = db.clients.find(c => c.id === (previewing ? coachClient : user.id));
+    $('#whoName').textContent = current.name;
+    renderTabs([['train','Train'],['nutrition','Nutrition'],['progress','Progress'],...((window.WLX || {}).tabs || [])]);
+    if (tab === 'coach') tab = 'train';
+  }
+  render(); window.scrollTo(0, 0);
+}
+let tabList = [];
+function renderTabs(list) { tabList = list; $('#tabs').innerHTML = list.map(([k, n, s]) => `<button class="tab" role="tab" data-k="${k}" aria-selected="${k === tab}"${s ? ` aria-label="${n}"` : ''}><span class="tl">${n}</span>${s ? `<span class="ts" aria-hidden="true">${s}</span>` : ''}</button>`).join(''); $('#tabs').hidden = !list.length; }
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; renderTabs(tabList); render(); });
+function render() {
+  const X = window.WLX || {}, V = { overview, program: programView, body, strength, training, photos, 'coach-notes': notesView, sessions: sessionsView, ...(X.views || {}) };
+  $('#view').innerHTML = tab === 'coach' ? coachView() : (V[tab] || overview)(current);
+  if (tab === 'overview' || tab === 'body' || tab === 'progress') chart();
+  if (tab === 'coach' && tool === 'live') wireMic();
+  if (X.after) X.after(tab, tab === 'coach' ? null : current);
+}
+
+/* ---------- intake questionnaire ---------- */
+let iq = {}, istep = 0;
+const ISTEPS = ['About you', 'Your goals', 'Health screen', 'Lifestyle', 'Training', 'Your account'];
+$('#startIntake').addEventListener('click', () => { iq = { parq: [0,0,0,0,0,0], injuries: [], consent: {} }; istep = 0; show('intakeWrap'); renderIntake(); window.scrollTo(0, 0); });
+$('#cancelIntake').addEventListener('click', () => { if (istep > 0) { istep--; renderIntake(); } else show('login'); window.scrollTo(0, 0); });
+const inp = (id, l, type = 'text', ex = '') => `<div class="field"><label for="${id}">${l}</label><input id="${id}" name="${id}" type="${type}" value="${esc(iq[id] ?? '')}" ${ex}></div>`;
+const radios = (name, opts) => `<div class="opts">${opts.map(([v, l]) => `<label class="opt"><input type="radio" name="${name}" value="${esc(v)}" ${String(iq[name]) === String(v) ? 'checked' : ''} required>${esc(l)}</label>`).join('')}</div>`;
+function renderIntake() {
+  const s = istep, body = [
+    () => `<div class="row2">${inp('name', 'Full name', 'text', 'required autocomplete="name"')}${inp('email', 'Email', 'email', 'required autocomplete="email"')}</div><div class="row2">${inp('age', 'Age', 'number', 'required min="16" max="100"')}${inp('height', 'Height', 'text', 'placeholder="5 ft 10 in"')}</div><fieldset><legend>Sex, for body composition estimates</legend>${radios('sex', [['Female','Female'],['Male','Male'],['Prefer not to say','Prefer not to say']])}</fieldset>`,
+    () => `<fieldset><legend>Your main goal</legend>${radios('goal', GOALS)}</fieldset><div class="field"><label for="success">What does success look like in 12 weeks?</label><textarea id="success" name="success" required>${esc(iq.success || '')}</textarea></div>${inp('event', 'Training for an event? Name and date', 'text', 'placeholder="Optional"')}<div class="field"><label for="why">Why now?</label><textarea id="why" name="why">${esc(iq.why || '')}</textarea></div>`,
+    () => `<p class="soft small" style="margin-bottom:8px">Answer honestly. A yes doesn't stop you training with us. It means we check in with your doctor first.</p>${PARQ.map((t, i) => `<div class="yn"><span>${t}</span><div class="chips"><label class="opt"><input type="radio" name="pq${i}" value="0" ${!iq.parq[i] ? 'checked' : ''}>No</label><label class="opt"><input type="radio" name="pq${i}" value="1" ${iq.parq[i] ? 'checked' : ''}>Yes</label></div></div>`).join('')}
+      <fieldset style="margin-top:22px"><legend>Any current pain or past injuries?</legend><div class="opts">${AREAS.map(a => `<label class="opt"><input type="checkbox" name="inj" value="${a}" ${iq.injuries.includes(a) ? 'checked' : ''}>${a}</label>`).join('')}</div></fieldset>
+      <div class="field"><label for="injNote">Tell us more about any injury, surgery or pain</label><textarea id="injNote" name="injNote">${esc(iq.injNote || '')}</textarea></div>
+      <div class="field"><label for="meds">Medications or supplements we should know about</label><textarea id="meds" name="meds" placeholder="Optional">${esc(iq.meds || '')}</textarea></div>`,
+    () => `<div class="row2">${inp('sleep', 'Average sleep a night, hours', 'number', 'required step="0.5" min="3" max="12"')}${inp('stress', 'Stress level, 1 to 10', 'number', 'required min="1" max="10"')}</div>
+      <fieldset><legend>Your work day</legend>${radios('work', [['Mostly sitting','Mostly sitting'],['Mixed','Mixed'],['On my feet','On my feet']])}</fieldset>
+      <fieldset><legend>How you eat right now</legend>${radios('food', [['Cooks most meals','Cook most meals'],['Mix of both','Mix of both'],['Eats out most days','Eat out most days']])}</fieldset>
+      <div class="row2">${inp('alcohol', 'Drinks a week', 'number', 'min="0" max="50"')}${inp('water', 'Water a day, in glasses', 'number', 'min="0" max="20"')}</div>`,
+    () => `<fieldset><legend>Training experience</legend>${radios('exp', [['New to training','New to training'],['1 to 3 years','1 to 3 years'],['More than 3 years','More than 3 years']])}</fieldset>
+      <fieldset><legend>Days a week you can train</legend>${radios('days', [[3,'3 days'],[4,'4 days'],[5,'5 days'],[6,'6 days']])}</fieldset>
+      <fieldset><legend>Best time to train</legend>${radios('times', [['Early morning','Early morning'],['Midday','Midday'],['Evening','Evening']])}</fieldset>
+      <div class="field"><label for="likes">What you love and what you hate in training</label><textarea id="likes" name="likes">${esc(iq.likes || '')}</textarea></div>`,
+    () => `${inp('pass', 'Create a password', 'password', 'required minlength="6" autocomplete="new-password"')}
+      <fieldset><legend>Your consent</legend><div class="opts" style="grid-template-columns:minmax(0,1fr)">
+      <label class="opt"><input type="checkbox" name="c_data" ${iq.consent.data ? 'checked' : ''} required>W Legends coaches can store and see my answers and results to coach me. Required.</label>
+      <label class="opt"><input type="checkbox" name="c_voice" ${iq.consent.voice ? 'checked' : ''}>My coach can record session audio so AI can write my training log. Audio is deleted after the summary.</label>
+      <label class="opt"><input type="checkbox" name="c_photos" ${iq.consent.photos ? 'checked' : ''}>I want to keep private progress photos in my profile.</label></div></fieldset>
+      <p class="small soft">In this prototype nothing leaves your browser.</p>`
+  ][s]();
+  $('#intake').innerHTML = `<p class="soft">Client intake · Step ${s + 1} of ${ISTEPS.length}</p><h1 style="margin-top:6px">${ISTEPS[s]}</h1><div class="steps">${ISTEPS.map((_, i) => `<i class="${i <= s ? 'on' : ''}"></i>`).join('')}</div>
+    <form id="iform" novalidate>${body}<div style="display:flex;gap:12px;margin-top:8px"><button class="btn" type="submit">${s === ISTEPS.length - 1 ? 'Create my profile' : 'Continue'}</button></div></form>`;
+  $('#cancelIntake').textContent = s ? 'Back' : 'Cancel';
+}
+$('#intake').addEventListener('submit', e => {
+  e.preventDefault(); const f = e.target; if (!f.reportValidity()) return;
+  const fdta = new FormData(f);
+  for (const [k, v] of fdta.entries()) if (!/^pq\d|^inj$|^c_/.test(k)) iq[k] = v;
+  if (istep === 2) { iq.parq = PARQ.map((_, i) => +fdta.get('pq' + i)); iq.injuries = fdta.getAll('inj'); }
+  if (istep === 0 && (db.clients.some(c => c.email.toLowerCase() === iq.email.toLowerCase()) || iq.email.toLowerCase() === COACH.email)) { toast('That email already has a profile'); return; }
+  if (istep === 5) {
+    iq.consent = { data: fdta.get('c_data') ? 1 : 0, voice: fdta.get('c_voice') ? 1 : 0, photos: fdta.get('c_photos') ? 1 : 0 };
+    const id = 'c' + Date.now(), { name, email, pass, ...rest } = iq;
+    db.clients.push({ id, name, email: email.toLowerCase(), pass, since: today(), trainer: COACH.name, intake: { ...rest, days: +rest.days, done: today() }, assess: null, program: null, metrics: [], prs: [], workouts: [], notes: [], sessions: [], photos: [] });
+    save(); user = { coach: false, id }; tab = 'train'; toast('Profile created'); return enter();
+  }
+  istep++; renderIntake(); window.scrollTo(0, 0);
+});
+
+/* ---------- client views ---------- */
+function delta(c, k) { const m = byDate(c.metrics).reverse().filter(x => x[k] != null && x[k] !== ''); if (!m.length) return null; return { first: +m[0][k], last: +m.at(-1)[k], ch: m.at(-1)[k] - m[0][k], from: m[0].d }; }
+const stat = (k, v, ch) => `<div class="card stat"><div class="k">${k}</div><div class="v">${v}</div><div class="chg">${ch}</div></div>`;
+function overview(c) {
+  const w = delta(c, 'w'), bf = delta(c, 'bf'), next = c.sessions.slice().sort((a, b) => a.d > b.d ? 1 : -1).find(s => s.d >= today()), note = byDate(c.notes)[0], p = c.program?.published ? c.program : null;
+  const head = `<div class="head"><div><p class="soft">Welcome${c.metrics.length ? ' back' : ''}</p><h1>${esc(first(c.name))}, keep showing up</h1></div><p class="soft" style="max-width:46ch">${esc(c.intake?.success || '')}</p></div>`;
+  if (!c.assess) return head + `<div class="grid g2"><div class="card"><p class="soft small">Next step</p><h2 style="margin:8px 0 12px">Your assessment</h2><p>Your intake is in. Your coach takes you through three tests at the Elevate studio, about an hour in total.</p>
+    <div class="list" style="margin-top:16px"><div><strong>Technogym Checkup</strong><p class="soft small">Weight, body fat estimate and muscle mass</p></div><div><strong>Movement screen</strong><p class="soft small">Seven mobility and stability tests</p></div><div><strong>VO2 max test</strong><p class="soft small">Your engine, measured on the Technogym Skillrun</p></div></div></div>
+    <div class="card"><p class="soft small">What happens next</p><h3 style="margin:8px 0">Your program builds from your results</h3><p class="soft">Once your numbers are in, your coach builds your 12 week program here, with your sessions, your cardio zones and your recovery plan.</p>${next ? `<p style="margin-top:16px"><strong>Booked:</strong> ${DAY[pd(next.d).getDay()]} ${fd(next.d)}, ${esc(next.time)}</p>` : ''}</div></div>`;
+  return head + `<div class="grid g4">
+    ${stat('Weight', w ? w.last.toFixed(1) + ' lb' : 'None yet', w ? sign(w.ch, 1, ' lb') + ' since ' + fd(w.from) : '')}
+    ${stat('Body fat', bf ? bf.last.toFixed(1) + '%' : 'None yet', bf ? sign(bf.ch, 1, ' points') : '')}
+    ${stat('VO2 max estimate', c.assess.last.vo2 || 'None', c.assess.base.vo2 && c.assess.last !== c.assess.base ? sign(c.assess.last.vo2 - c.assess.base.vo2, 0) + ' since ' + fd(c.assess.base.d) : 'Baseline')}
+    ${stat('Sessions logged', c.workouts.length, c.workouts.length ? 'Last on ' + fd(byDate(c.workouts)[0].d) : 'Your first is coming')}
+  </div>
+  <div class="grid g2" style="margin-top:16px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)">
+    <div class="card">${chartBlock()}</div>
+    <div class="grid" style="align-content:start">
+      ${p ? `<div class="card"><div class="soft small">Your program</div><h3 style="margin-top:8px">${esc(p.name)}</h3><p class="soft small" style="margin-top:4px">${esc(p.phases[p.phase].n)} · Week ${p.week} of 12</p><div class="prog" aria-label="${Math.round(p.week / 12 * 100)}% complete"><i style="width:${Math.round(p.week / 12 * 100)}%"></i></div></div>` : `<div class="card"><div class="soft small">Your program</div><p style="margin-top:8px">Your coach is finishing your program.</p></div>`}
+      ${next ? `<div class="card"><div class="soft small">Next session</div><h3 style="margin-top:8px">${DAY[pd(next.d).getDay()]} ${fd(next.d)}, ${esc(next.time)}</h3><p class="soft small" style="margin-top:4px">${esc(next.t)} with ${esc(next.who)}</p></div>` : ''}
+      ${note ? `<div class="card"><div class="soft small">Latest from your coach · ${fd(note.d)}</div><p style="margin-top:8px">${esc(note.x)}</p></div>` : ''}
+    </div></div>`;
+}
+function programView(c) {
+  const p = c.program;
+  if (!p || !p.published) return `<div class="head"><h1>Program</h1></div><div class="card"><p>${c.assess ? 'Your coach is reviewing your program. It shows here once it\'s approved.' : 'Your program builds after your assessment.'}</p></div>`;
+  return `<div class="head"><div><p class="soft">Built from your ${fd(p.start)} assessment</p><h1>${esc(p.name)}</h1></div><p class="soft">Week ${p.week} of 12 · ${p.days.length} days a week</p></div>
+  <div class="grid g3">${p.phases.map((f, i) => `<div class="card" style="${i === p.phase ? 'border-color:#fff' : ''}"><div class="soft small">${f.w}${i === p.phase ? ' · You are here' : ''}</div><h3 style="margin-top:6px">${esc(f.n)}</h3></div>`).join('')}</div>
+  ${p.flags.length ? `<div class="card" style="margin-top:16px">${p.flags.map(f => `<span class="flag hold">${esc(f)}</span>`).join('')}</div>` : ''}
+  <div class="grid g2" style="margin-top:16px;grid-template-columns:minmax(0,3fr) minmax(0,2fr)">
+    <div class="card"><h3>Your week</h3><p class="soft small" style="margin-top:4px">Sets and reps for this phase. Loads build from your last session, and your coach has the final say.</p>${p.days.map(d => `<div class="day"><strong>${esc(d.n)} · ${esc(d.t)}</strong><ul>${d.items.map(i => `<li><span>${esc(i.ex)}</span><span>${esc(i.rx)}</span></li>`).join('')}</ul></div>`).join('')}</div>
+    <div class="grid" style="align-content:start">
+      <div class="card"><h3>Cardio</h3><div class="list" style="margin-top:12px"><div><strong>Zone 2, ${p.cardio.z2} minutes a week</strong><p class="soft small">Heart rate about ${p.cardio.hr}, estimated from your age</p></div><div><strong>${p.cardio.hard} hard interval session${p.cardio.hard > 1 ? 's' : ''} a week</strong><p class="soft small">Set from your VO2 max of ${esc(c.assess.last.vo2)}</p></div></div></div>
+      <div class="card"><h3>Movement fixes</h3><div class="list" style="margin-top:12px">${p.corrective.length ? p.corrective.map(x => `<div>${esc(x)}</div>`).join('') : '<p class="soft">Your movement screen is clean. Keep your daily mobility.</p>'}</div></div>
+      <div class="card"><h3>Recovery</h3><div class="list" style="margin-top:12px">${p.recovery.map(r => `<div><strong>${esc(r.n)}</strong><p class="soft small">${esc(r.x)}</p></div>`).join('')}</div></div>
+      ${p.protein ? `<div class="card"><h3>Protein</h3><p style="margin-top:8px">${esc(p.protein)}</p></div>` : ''}
+    </div></div>`;
+}
+const METRICS = { w: ['Weight', ' lb'], bf: ['Body fat', '%'], mm: ['Muscle mass', ' lb'], waist: ['Waist', ' in'] };
+const chartBlock = () => `<div class="head" style="margin-bottom:12px"><h3>Progress</h3><div class="chips" id="mChips">${Object.entries(METRICS).map(([k, [n]]) => `<button class="chip" type="button" data-m="${k}" aria-pressed="${k === metric}">${n}</button>`).join('')}</div></div><div class="fig"><svg id="chart" role="img" aria-label="${METRICS[metric][0]} over time"></svg></div>`;
+let ro;
+function chart() {
+  const s = $('#chart'); if (!s) return;
+  $('#mChips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; metric = b.dataset.m; render(); };
+  const pts = byDate(current.metrics).reverse().filter(m => m[metric] != null && m[metric] !== '');
+  const dp = metric === 'waist' ? 2 : 1, u = METRICS[metric][1];
+  const draw = () => {
+    const W = s.clientWidth, H = s.clientHeight, small = W < 520;
+    if (pts.length < 2) { s.innerHTML = `<text x="${W / 2}" y="${H / 2}" fill="#b8b8b8" text-anchor="middle" font-size="14">Two check ins draw your trend</text>`; return; }
+    const L = small ? 8 : 52, R = small ? 8 : 24, T = 30, B = 34, ys = pts.map(p => +p[metric]), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * .25 || 1, y0 = lo - pad, y1 = hi + pad;
+    const t0 = pd(pts[0].d).getTime(), t1 = pd(pts.at(-1).d).getTime();
+    const X = d => L + (pd(d).getTime() - t0) / ((t1 - t0) || 1) * (W - L - R), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+    let g = '';
+    if (!small) for (let i = 0; i <= 3; i++) { const v = y0 + (y1 - y0) * i / 3; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#262626"/><text x="${L - 10}" y="${Y(v) + 4}" fill="#8a8a8a" font-size="12" text-anchor="end">${v.toFixed(1)}</text>`; }
+    const path = pts.map((p, i) => (i ? 'L' : 'M') + X(p.d).toFixed(1) + ' ' + Y(+p[metric]).toFixed(1)).join(' ');
+    const labs = small ? [pts[0], pts.at(-1)] : pts;
+    const xl = labs.map((p, i) => `<text x="${X(p.d)}" y="${H - 10}" fill="#8a8a8a" font-size="12" text-anchor="${small ? (i ? 'end' : 'start') : (p === pts[0] ? 'start' : p === pts.at(-1) ? 'end' : 'middle')}">${fd(p.d)}</text>`).join('');
+    const dots = pts.map(p => `<circle cx="${X(p.d)}" cy="${Y(+p[metric])}" r="4" fill="#080808" stroke="#fff" stroke-width="2"><title>${fd(p.d)}: ${(+p[metric]).toFixed(dp)}${u}</title></circle>`).join('');
+    const last = pts.at(-1);
+    s.innerHTML = `${g}<path d="${path} L${X(last.d)} ${H - B} L${X(pts[0].d)} ${H - B} Z" fill="#fff" opacity=".06"/><path d="${path}" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>${dots}${xl}<text x="${W - R}" y="${Math.max(Y(+last[metric]) - 14, 16)}" fill="#fff" font-size="15" font-weight="700" text-anchor="end">${(+last[metric]).toFixed(dp)}${u}</text>`;
+  };
+  if (ro) ro.disconnect(); ro = new ResizeObserver(draw); ro.observe(s);
+}
+function body(c) {
+  const a = c.assess, ms = byDate(c.metrics), un = v => v == null || v === '';
+  const row = (n, k, u, dp) => { const b = a.base[k], l = a.last[k]; return `<tr><td>${n}</td><td class="n">${un(b) ? '' : b + u}</td><td class="n">${un(l) ? '' : l + u}</td><td class="n">${un(b) || un(l) || a.base === a.last ? '' : sign(l - b, dp, u)}</td></tr>`; };
+  return `<div class="head"><h1>Body</h1><p class="soft">Check ins from the Technogym Checkup and your coach.</p></div>
+  <div class="card">${chartBlock()}</div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3 style="margin-bottom:12px">Assessment</h3>${a ? `<table class="stack"><thead><tr><th>Measure</th><th class="n">Baseline ${fd(a.base.d)}</th><th class="n">Latest ${fd(a.last.d)}</th><th class="n">Change</th></tr></thead><tbody>${row('Body fat', 'bf', '%', 1)}${row('Muscle mass', 'mm', ' lb', 1)}${row('VO2 max estimate', 'vo2', '', 0)}${row('Movement screen, of 21', 'fms', '', 0)}</tbody></table><p class="small soft" style="margin-top:12px">VO2 max in ml per kg per minute, from the Technogym Skillrun.</p>` : '<p class="empty">Your first assessment shows here.</p>'}</div>
+    <div class="card"><h3 style="margin-bottom:12px">Movement screen</h3>${a ? `<div class="list">${FMS.map(([k, n]) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0"><span>${n}</span><strong>${a.last.fmsParts?.[k] ?? ''} of 3</strong></div>`).join('')}</div>` : '<p class="empty">Seven tests, scored 0 to 3.</p>'}</div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3 style="margin-bottom:12px">All check ins</h3>${ms.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th class="n">Weight</th><th class="n">Body fat</th><th class="n">Muscle mass</th><th class="n">Waist</th></tr></thead><tbody>${ms.map(m => `<tr><td>${fdy(m.d)}</td><td class="n">${un(m.w) ? '' : m.w + ' lb'}</td><td class="n">${un(m.bf) ? '' : m.bf + '%'}</td><td class="n">${un(m.mm) ? '' : m.mm + ' lb'}</td><td class="n">${un(m.waist) ? '' : m.waist + ' in'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No check ins yet.</p>'}</div>`;
+}
+function strength(c) {
+  return `<div class="head"><h1>Strength</h1><p class="soft">Your best lifts, from where you started to where you are now.</p></div>
+  <div class="card">${c.prs.length ? c.prs.map(p => { const time = p.u === 'time', gain = time ? p.start - p.now : p.now - p.start, base = time ? p.now / p.start : p.start / p.now;
+    return `<div class="pr"><div><strong>${esc(p.lift)}</strong><p class="soft small">Set ${fdy(p.d)}</p></div><div class="track" aria-hidden="true"><b style="width:100%"></b><i style="width:${Math.round(base * 100)}%"></i></div><div class="nums"><div class="disp" style="font-size:26px">${time ? mmss(p.now) : p.now + ' lb'}</div><div class="chg">${gain === 0 ? 'First record' : (time ? mmss(Math.abs(gain)) + ' faster' : sign(gain, 0, ' lb')) + ' from ' + (time ? mmss(p.start) : p.start + ' lb')}</div></div></div>`; }).join('') + '<p class="small soft" style="margin-top:14px">White bar is today. Gray bar is where you started.</p>' : '<p class="empty">Your first records show here after your first sessions.</p>'}</div>`;
+}
+function training(c) {
+  const ws = byDate(c.workouts);
+  return `<div class="head"><h1>Training log</h1><p class="soft">${ws.length} sessions logged</p></div><div class="card list">${ws.length ? ws.map(w => `<div class="when"><div class="d">${fd(w.d)}<small>${DAY[pd(w.d).getDay()]}</small></div><div><h3>${esc(w.t)}</h3><p class="soft" style="margin-top:4px">${esc(w.x)}</p>${w.rpe ? `<p class="small" style="margin-top:6px">Effort ${esc(w.rpe)} of 10</p>` : ''}${w.voice ? '<p class="small soft" style="margin-top:4px">Logged by voice</p>' : ''}</div></div>`).join('') : '<p class="empty">No sessions yet.</p>'}</div>`;
+}
+const SIL = '<svg viewBox="0 0 60 100" fill="#fff"><circle cx="30" cy="14" r="11"/><path d="M12 32h36l6 34h-10l-4 34H20l-4-34H6z"/></svg>';
+let local = [];
+function photos(c) {
+  return `<div class="head"><h1>Progress photos</h1><label class="btn ghost" style="display:inline-flex;align-items:center;margin:0;color:#fff">Add a photo<input type="file" accept="image/*" id="upl" hidden></label></div>
+  <p class="soft small" style="margin-bottom:16px">Private to you and your coach. In this prototype a new photo shows on this screen only and is not saved.</p>
+  <div class="photos">${local.map(u => `<div class="ph"><img src="${u}" alt="New progress photo"><span>New</span></div>`).join('')}${byDate(c.photos).map(p => `<div class="ph">${SIL}<span>${esc(p.l)} · ${fd(p.d)}</span></div>`).join('') || (local.length ? '' : '<p class="empty">No photos yet.</p>')}</div>`;
+}
+document.addEventListener('change', e => { if (e.target.id !== 'upl' || !e.target.files[0]) return; local.unshift(URL.createObjectURL(e.target.files[0])); render(); });
+const notesView = c => `<div class="head"><h1>Coach notes</h1><p class="soft">From ${esc(c.trainer)}</p></div><div class="card list">${byDate(c.notes).map(n => `<div class="when"><div class="d">${fd(n.d)}<small>${pd(n.d).getFullYear()}</small></div><p>${esc(n.x)}</p></div>`).join('') || '<p class="empty">No notes yet.</p>'}</div>`;
+const sessionsView = c => `<div class="head"><h1>Sessions</h1><p class="soft">W Legends Elevate, 11th floor, W Hollywood</p></div><div class="card list">${c.sessions.slice().sort((a, b) => a.d > b.d ? 1 : -1).map(s => `<div class="when"><div class="d">${fd(s.d)}<small>${DAY[pd(s.d).getDay()]}, ${esc(s.time)}</small></div><div><h3>${esc(s.t)}</h3><p class="soft">${esc(s.who)}</p></div></div>`).join('') || '<p class="empty">No sessions booked.</p>'}</div>`;
+
+/* ---------- voice session parser (rule based here; speech to text plus an AI model in the live version) ---------- */
+const NUMW = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20 };
+const LIFTS = [['Trap bar deadlift', /trap ?bar (dead ?lifts?)?/], ['Romanian deadlift', /romanian dead ?lifts?|\brdls?\b/], ['Deadlift', /dead ?lifts?/], ['Bulgarian split squat', /(bulgarian )?split squats?/], ['Front squat', /front squats?/], ['Goblet squat', /goblet squats?/], ['Box squat', /box squats?/], ['Back squat', /squats?/], ['Incline dumbbell press', /incline/], ['Bench press', /bench( press)?/], ['Landmine press', /landmine/], ['Overhead press', /overhead press|shoulder press|\bohp\b/], ['Hip thrust', /hip thrusts?/], ['Leg press', /leg press/], ['Weighted pull up', /pull ?ups?|chin ?ups?/], ['Chest supported row', /chest supported rows?/], ['Barbell row', /barbell rows?/], ['Lat pulldown', /pull ?downs?/], ['Sled push', /sled/], ['Farmers carry', /farmers? carr(y|ies)/], ['Wall balls', /wall ?balls?/], ['SkiErg', /ski ?ergs?/], ['Kettlebell swing', /(kettlebell )?swings?/], ['Dips', /\bdips?\b/], ['Lunges', /lunges?/], ['Row', /\brow(er|ing)?\b/], ['Curls', /curls?/], ['Plank', /planks?/]];
+function parseSession(text) {
+  const parts = text.split(/(?<=[.!?])\s+|\b[Tt]hen\b|\b[Nn]ext up\b|\b[Mm]oving on to\b/).map(s => s.trim()).filter(Boolean);
+  const ex = [], notes = []; let rpe = null;
+  for (const orig of parts) {
+    const s = orig.toLowerCase().replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)\b/g, m => NUMW[m]);
+    const r = s.match(/(?:rpe|effort)[^0-9]{0,24}(\d{1,2})|felt like an? (\d{1,2})/); if (r) { rpe = +(r[1] || r[2]); if (!/\d+\s*(sets?|x|by|reps?|rounds)/.test(s)) continue; }
+    const hit = LIFTS.find(([, re]) => re.test(s));
+    if (!hit || !/\d/.test(s.replace(/\d+\s*(?:years?|weeks?|days?)/g, ''))) { if (!/warm ?up|^(starting|let'?s go)/.test(s.replace(/^(and|so|alright|ok|okay)[, ]+(\w+, )?/, ''))) notes.push(orig.replace(/^(and|so|alright|ok|okay)[, ]+(\w+, )?/i, '')); continue; }
+    let sets = null, reps = null, wt = null, m;
+    if ((m = s.match(/(\d+)\s*sets?\s*of\s*(\d+)/))) { sets = +m[1]; reps = +m[2]; }
+    else if ((m = s.match(/(\d+)\s*(?:x|by)\s*(\d+)/))) { sets = +m[1]; reps = +m[2]; }
+    else { if ((m = s.match(/(\d+)\s*(?:sets|rounds)/))) sets = +m[1]; if ((m = s.match(/(\d+)\s*reps?/))) reps = +m[1]; }
+    if ((m = s.match(/(?:at|with|@)\s*(\d+(?:\.\d+)?)\s*(?:lbs?|pounds)?/)) && +m[1] >= 5 && !/(?:at|with)\s*\d+\s*(?:reps|sets|rounds|meters|m\b)/.test(s)) wt = +m[1];
+    else if ((m = s.match(/(\d+(?:\.\d+)?)\s*(?:lbs?|pounds)/))) wt = +m[1];
+    const extra = s.match(/(\d+)\s*(meters|m\b|seconds|minutes)/); if (extra && reps === +extra[1]) reps = null;
+    ex.push({ lift: hit[0], sets, reps, wt, extra: extra ? extra[1] + ' ' + extra[2].replace(/^meters$/, 'm') : '' });
+  }
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1).replace(/\s+/g, ' ').replace(/[.]?$/, '.');
+  const kinds = ex.map(e => /squat|dead|thrust|lunge|leg press/i.test(e.lift) ? 'lower' : /sled|wall|ski|row$|swing|carry/i.test(e.lift) ? 'cond' : 'upper');
+  const top = ['lower', 'upper', 'cond'].sort((a, b) => kinds.filter(k => k === b).length - kinds.filter(k => k === a).length)[0];
+  return { title: ex.length ? { lower: 'Lower strength', upper: 'Upper strength', cond: 'Conditioning' }[top] : 'Session', ex, rpe, summary: notes.filter(n => n.length > 12).map(cap).join(' ') };
+}
+const exLine = e => e.lift + (e.sets && e.reps ? ' ' + e.sets + ' x ' + e.reps : e.sets ? ' ' + e.sets + ' rounds' : e.reps ? ' ' + e.reps + ' reps' : '') + (e.extra ? ' ' + e.extra : '') + (e.wt ? ' at ' + e.wt + ' lb' : '');
+const SAMPLE = { jordan: 'Alright Jordan, warm up is done. Deadlift today, 5 sets of 2 at 395 pounds. Then Bulgarian split squat 3 sets of 8 with 50 pounds. Hip thrust 4 sets of 8 at 315. Sled push 6 rounds of 20 meters. Effort was about an 8 today. Lockout looked a lot stronger than last week. Left hip felt tight on the split squats so add extra hip mobility on Thursday.',
+  maya: 'Okay Maya, starting with trap bar deadlift 4 sets of 5 at 235 pounds. Next up wall balls 4 rounds of 20. Row 4 sets of 500 meters. Felt like a 7. Back felt great all session, no pain at all. Pace on the rower was right on race pace so we keep it there.' };
+let parsed = null, rec = null;
+function wireMic() {
+  const b = $('#micBtn'); if (!b) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { b.hidden = true; $('#micMsg').textContent = 'This browser has no built in speech input. Type or paste what was said, or load the sample.'; return; }
+  b.onclick = () => {
+    if (rec) { rec.stop(); return; }
+    try {
+      rec = new SR(); rec.continuous = true; rec.interimResults = false; rec.lang = 'en-US';
+      const ta = $('#tx'); let base = ta.value;
+      rec.onresult = ev => { let t = ''; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript + '. '; ta.value = (base ? base + ' ' : '') + t.trim(); };
+      rec.onerror = ev => { $('#micMsg').textContent = ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'The mic is blocked inside this preview. Type or paste what was said, or load the sample. On the live site the mic works on the trainer\'s phone.' : 'The mic stopped: ' + ev.error + '. Type or paste instead.'; };
+      rec.onend = () => { rec = null; b.classList.remove('live'); b.lastChild.textContent = 'Start listening'; };
+      rec.start(); b.classList.add('live'); b.lastChild.textContent = 'Stop listening'; $('#micMsg').textContent = 'Listening. Talk through the session as you coach.';
+    } catch (err) { rec = null; $('#micMsg').textContent = 'The mic is not available here. Type or paste what was said, or load the sample.'; }
+  };
+}
+
+/* ---------- coach view ---------- */
+function coachView() {
+  if (!coachClient || !db.clients.find(c => c.id === coachClient)) coachClient = db.clients[0]?.id;
+  const c = db.clients.find(c => c.id === coachClient);
+  const pick = `<div class="head"><div><p class="soft">Coach view</p><h1>Your Legends</h1></div><div class="chips" id="pick">${db.clients.map(x => `<button class="chip" type="button" data-id="${esc(x.id)}" aria-pressed="${x.id === coachClient}">${esc(x.name)}</button>`).join('')}</div></div>`;
+  if (!c) return pick;
+  const st = !c.assess ? 'Intake done, assessment next' : !c.program?.published ? 'Program waiting for your approval' : 'Active · ' + c.program.name + ', week ' + c.program.week;
+  const flags = [...((c.intake?.parq || []).some(Boolean) ? ['Health screen yes, get doctor clearance'] : []), ...(c.intake?.injuries || []).map(i => i + ' history'), ...(!c.intake?.consent?.voice ? ['No consent to record audio'] : [])];
+  const tools = [['program', 'Program builder'], ['tpl', 'Workout templates'], ['exlib', 'Exercise library'], ['live', 'Live session'], ['assess', 'Assessment'], ['log', 'Quick log'], ['intake', 'Intake answers'], ...((window.WLX || {}).tools || [])];
+  return pick + `<div class="card" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center">
+    <div><h2>${esc(c.name)}</h2><p class="soft small">${esc(c.email)} · Since ${fdy(c.since)} · Coach ${esc(c.trainer)}</p><p style="margin-top:6px"><strong>${esc(st)}</strong></p><div>${flags.map(f => `<span class="flag${/clearance|consent/.test(f) ? ' hold' : ''}">${esc(f)}</span>`).join('')}</div></div>
+    <button class="btn" type="button" id="asClient">See what they see</button></div>
+  <div class="sub" id="tools">${tools.map(([k, n]) => `<button class="chip" type="button" data-t="${k}" aria-pressed="${k === tool}">${n}</button>`).join('')}</div>
+  ${(({ live: liveTool, assess: assessTool, program: programTool, log: logTool, intake: intakeTool, ...((window.WLX || {}).toolViews || {}) })[tool] || liveTool)(c)}
+  <p class="small soft" style="margin-top:28px">Want the sample data back? <button class="btn ghost" type="button" id="reset" style="margin-left:8px">Reset demo</button></p>`;
+}
+function liveTool(c) {
+  if (!c.intake?.consent?.voice) return `<div class="card"><h3>Live session</h3><p style="margin-top:8px">${esc(first(c.name))} hasn't agreed to session recording. Use Quick log instead, or ask them to update their consent.</p></div>`;
+  return `<div class="grid g2">
+    <div class="card"><h3>Talk through the session</h3><p class="soft small" style="margin:6px 0 14px">Coach like you normally do. Say the lift, sets, reps and weight, plus anything you notice. The summary writes itself into ${esc(first(c.name))}'s profile.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><button class="btn mic" type="button" id="micBtn"><span class="dot"></span><span>Start listening</span></button>${SAMPLE[c.id] ? '<button class="btn ghost" type="button" id="sample">Load sample</button>' : ''}</div>
+      <p class="small soft" id="micMsg" role="status" style="margin-bottom:10px"></p>
+      <div class="field"><label for="tx">Transcript</label><textarea id="tx" style="min-height:180px" placeholder="Deadlift, 5 sets of 3 at 345 pounds. Then hip thrust 4 sets of 8 at 225. Effort was an 8."></textarea></div>
+      <button class="btn" type="button" id="summarize">Summarize session</button></div>
+    <div class="card" id="sumCard">${parsed && parsed.cid === c.id ? summaryCard(c) : '<h3>Session summary</h3><p class="soft" style="margin-top:8px">The structured log shows here for you to check before it saves.</p>'}</div></div>`;
+}
+function summaryCard(c) {
+  const p = parsed, prs = p.ex.filter(e => e.wt && !/sled|wall|carry|swing|ski|row$/i.test(e.lift)).map(e => { const ex = c.prs.find(r => r.lift.toLowerCase() === e.lift.toLowerCase() && r.u === 'lb'); return (ex && e.wt > ex.now) ? { lift: e.lift, wt: e.wt, old: ex.now } : null; }).filter(Boolean);
+  p.prs = prs;
+  return `<h3>Session summary</h3><p class="soft small" style="margin-top:4px">Check it, then save.</p>
+    <div class="field" style="margin-top:14px"><label for="sTitle">Session</label><input id="sTitle" value="${esc(p.title)}"></div>
+    ${p.ex.length ? `<table><thead><tr><th>Exercise</th><th class="n">Sets x reps</th><th class="n">Load</th></tr></thead><tbody>${p.ex.map(e => `<tr><td>${esc(e.lift)}</td><td class="n">${e.sets && e.reps ? e.sets + ' x ' + e.reps : e.sets ? e.sets + ' rounds' : e.reps ? e.reps + ' reps' : ''}${e.extra ? ' · ' + esc(e.extra) : ''}</td><td class="n">${e.wt ? e.wt + ' lb' : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">No exercises heard. Name the lift and the numbers.</p>'}
+    <p style="margin-top:12px"><strong>Effort:</strong> ${p.rpe ? p.rpe + ' of 10' : 'Not mentioned'}</p>
+    ${prs.length ? `<p style="margin-top:8px">${prs.map(r => `<span class="flag">New PR: ${esc(r.lift)} ${r.wt} lb${r.old ? ', up from ' + r.old : ''}</span>`).join('')}</p>` : ''}
+    <div class="field" style="margin-top:14px"><label for="sNote">Coach note for ${esc(first(c.name))}</label><textarea id="sNote">${esc(p.summary)}</textarea></div>
+    <button class="btn" type="button" id="saveSession">Save to ${esc(first(c.name))}'s profile</button>`;
+}
+function assessTool(c) {
+  const a = c.assess?.last, f = (id, l, ex = '', v = '') => `<div class="field"><label for="${id}">${l}</label><input id="${id}" name="${id}" type="number" ${ex} value="${esc(v)}"></div>`;
+  return `<form class="card" data-f="assess"><h3>${a ? 'Reassessment' : 'First assessment'}</h3><p class="soft small" style="margin:6px 0 16px">${a ? 'Last one ' + fdy(a.d) + '. Saving builds a fresh 12 week block from the new numbers.' : 'Saving this builds ' + esc(first(c.name)) + '\'s first 12 week program for you to approve.'}</p>
+    <div class="grid g2"><div><p class="disp" style="font-size:18px;margin-bottom:12px">Technogym Checkup</p><div class="field"><label for="a_d">Date</label><input id="a_d" name="a_d" type="date" value="${today()}" required></div><div class="row2">${f('a_w', 'Weight, lb', 'step="0.1" required')}${f('a_bf', 'Body fat estimate, %', 'step="0.1" required')}</div><div class="row2">${f('a_mm', 'Muscle mass, lb', 'step="0.1"')}${f('a_waist', 'Waist, in', 'step="0.25"')}</div>
+      <p class="disp" style="font-size:18px;margin:10px 0 12px">VO2 max</p>${f('a_vo2', 'VO2 max estimate from the Skillrun, ml per kg per min', 'step="0.5" required')}</div>
+    <div><p class="disp" style="font-size:18px;margin-bottom:12px">Movement screen</p><p class="soft small" style="margin-bottom:12px">3 is clean, 2 is compensating, 1 can't do it, 0 is pain.</p>${FMS.map(([k, n]) => `<div class="yn"><span>${n}</span><select id="f_${k}" name="f_${k}" style="width:88px" required>${[3, 2, 1, 0].map(v => `<option ${(a?.fmsParts?.[k] ?? 2) === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`).join('')}</div></div>
+    <button class="btn" type="submit" style="margin-top:20px">Save and build program</button></form>`;
+}
+function programTool(c) {
+  const p = c.program;
+  if (!p) return `<div class="card"><p>${c.assess ? 'No program yet.' : 'Run the assessment first. The program builds from it.'}</p></div>`;
+  return `<div class="card" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center"><div><h3>${esc(p.name)}</h3><p class="soft small">Built ${fdy(p.start)} · ${p.days.length} days a week · ${p.published ? 'Live for ' + esc(first(c.name)) : 'Draft, only you can see it'}</p></div>
+    ${p.published ? '<button class="btn ghost" type="button" id="unpub">Take back to draft</button>' : '<button class="btn" type="button" id="pub">Approve and publish</button>'}</div>
+    <div style="margin-top:16px">${programView({ ...c, program: { ...p, published: true } }).replace(/^<div class="head">[\s\S]*?<\/div><\/div>/, '')}</div>`;
+}
+function logTool(c) {
+  const f = (id, l, type = 'text', extra = '') => `<div class="field"><label for="${id}">${l}</label><input id="${id}" name="${id}" type="${type}" ${extra}></div>`;
+  return `<div class="grid forms">
+    <form class="card" data-f="metric"><h3 style="margin-bottom:14px">Log a check in</h3>${f('m_d', 'Date', 'date', `value="${today()}" required`)}<div class="row2">${f('m_w', 'Weight, lb', 'number', 'step="0.1" required')}${f('m_bf', 'Body fat, %', 'number', 'step="0.1"')}</div><div class="row2">${f('m_mm', 'Muscle mass, lb', 'number', 'step="0.1"')}${f('m_waist', 'Waist, in', 'number', 'step="0.25"')}</div><button class="btn" type="submit">Save check in</button></form>
+    <form class="card" data-f="workout"><h3 style="margin-bottom:14px">Log a workout</h3><div class="row2">${f('w_t', 'Session', 'text', 'required placeholder="Lower strength"')}${f('w_d', 'Date', 'date', `value="${today()}" required`)}</div><div class="field"><label for="w_x">What they did</label><textarea id="w_x" name="w_x" required></textarea></div>${f('w_r', 'Effort, 1 to 10', 'number', 'min="1" max="10"')}<button class="btn" type="submit">Save workout</button></form>
+    <form class="card" data-f="note"><h3 style="margin-bottom:14px">Add a coach note</h3><div class="field"><label for="n_x">Note to ${esc(first(c.name))}</label><textarea id="n_x" name="n_x" required></textarea></div><button class="btn" type="submit">Post note</button></form>
+    <form class="card" data-f="session"><h3 style="margin-bottom:14px">Book a session</h3><div class="row2">${f('s_d', 'Date', 'date', 'required')}${f('s_tm', 'Time', 'time', 'required')}</div><div class="row2">${f('s_t', 'Type', 'text', 'required placeholder="1:1 Strength"')}${f('s_w', 'With', 'text', `value="${esc(c.trainer)}"`)}</div><button class="btn" type="submit">Add session</button></form>
+  </div>`;
+}
+function intakeTool(c) {
+  const q = c.intake; if (!q) return '<div class="card"><p>No intake on file.</p></div>';
+  const r = (k, v) => `<tr><td>${k}</td><td>${esc(v) || '<span class="soft">None</span>'}</td></tr>`;
+  return `<div class="card"><h3 style="margin-bottom:12px">Intake answers · ${q.done ? fdy(q.done) : ''}</h3><table class="stack"><thead><tr><th>Question</th><th>Answer</th></tr></thead><tbody>
+    ${r('Age, sex, height', [q.age, q.sex, q.height].filter(Boolean).join(', '))}${r('Main goal', (GOALS.find(g => g[0] === q.goal) || [])[1])}${r('Success in 12 weeks', q.success)}${r('Event', q.event)}${r('Why now', q.why)}
+    ${r('Health screen', (q.parq || []).some(Boolean) ? 'Yes on: ' + PARQ.filter((_, i) => q.parq[i]).join(' ') : 'All no')}${r('Pain or injuries', (q.injuries || []).join(', '))}${r('Injury details', q.injNote)}${r('Medications', q.meds)}
+    ${r('Sleep and stress', (q.sleep ? q.sleep + ' hours sleep' : '') + (q.stress ? ', stress ' + q.stress + ' of 10' : ''))}${r('Work day', q.work)}${r('Eating', q.food)}${r('Drinks a week', q.alcohol)}
+    ${r('Experience', q.exp)}${r('Days a week', q.days)}${r('Best time', q.times)}${r('Loves and hates', q.likes)}
+    ${r('Consent', ['Data' + (q.consent?.data ? ' yes' : ' no'), 'Session audio' + (q.consent?.voice ? ' yes' : ' no'), 'Photos' + (q.consent?.photos ? ' yes' : ' no')].join(', '))}</tbody></table></div>`;
+}
+function t12(v) { const [h, m] = v.split(':').map(Number); return ((h % 12) || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); }
+$('#view').addEventListener('click', e => {
+  const c = db.clients.find(c => c.id === coachClient), t = e.target.closest('button'); if (!t) return;
+  if (t.closest('#pick')) { coachClient = t.dataset.id; parsed = null; return render(); }
+  if (t.closest('#tools')) { tool = t.dataset.t; return render(); }
+  if (t.id === 'asClient') { previewing = true; tab = 'train'; return enter(); }
+  if (t.id === 'reset') { db = SEED(); save(); coachClient = null; parsed = null; render(); return toast('Demo data reset'); }
+  if (t.id === 'sample') { $('#tx').value = SAMPLE[c.id]; return; }
+  if (t.id === 'summarize') { const tx = $('#tx').value.trim(); if (!tx) return toast('Add the session first'); parsed = { ...parseSession(tx), cid: c.id }; $('#sumCard').innerHTML = summaryCard(c); return; }
+  if (t.id === 'saveSession' && parsed) {
+    const title = $('#sTitle').value.trim() || parsed.title, note = $('#sNote').value.trim();
+    c.workouts.push({ d: today(), t: title, x: parsed.ex.map(exLine).join(' · ') || note, rpe: parsed.rpe, voice: 1 });
+    if (note) c.notes.push({ d: today(), x: note });
+    (parsed.prs || []).forEach(r => { const ex = c.prs.find(p => p.lift.toLowerCase() === r.lift.toLowerCase() && p.u === 'lb'); if (ex) { ex.now = r.wt; ex.d = today(); } });
+    parsed = null; save(); render(); return toast('Saved to ' + first(c.name) + '\'s profile');
+  }
+  if (t.id === 'pub' || t.id === 'unpub') { c.program.published = t.id === 'pub'; save(); render(); return toast(t.id === 'pub' ? 'Program is live' : 'Back to draft'); }
+});
+$('#view').addEventListener('submit', e => {
+  const form = e.target.closest('form[data-f]'); if (!form) return; e.preventDefault(); if (!form.reportValidity()) return;
+  const g = n => form.querySelector('#' + n)?.value.trim() ?? '', num = n => g(n) === '' ? null : +g(n);
+  const c = db.clients.find(c => c.id === coachClient), k = form.dataset.f;
+  if (k === 'assess') {
+    const parts = Object.fromEntries(FMS.map(([f]) => [f, +g('f_' + f)])), rec = { d: g('a_d'), w: num('a_w'), bf: num('a_bf'), mm: num('a_mm'), vo2: num('a_vo2'), fms: Object.values(parts).reduce((a, b) => a + b, 0), fmsParts: parts };
+    c.assess = c.assess ? { base: c.assess.base, last: rec } : { base: rec, last: rec };
+    c.metrics.push({ d: rec.d, w: rec.w, bf: rec.bf, mm: rec.mm, waist: num('a_waist') });
+    c.program = buildProgram(c); c.program.published = false; tool = 'program'; toast('Program drafted. Review and publish.');
+  }
+  if (k === 'metric') { c.metrics.push({ d: g('m_d'), w: num('m_w'), bf: num('m_bf'), mm: num('m_mm'), waist: num('m_waist') }); toast('Check in saved'); }
+  if (k === 'workout') { c.workouts.push({ d: g('w_d'), t: g('w_t'), x: g('w_x'), rpe: g('w_r') }); toast('Workout saved'); }
+  if (k === 'note') { c.notes.push({ d: today(), x: g('n_x') }); toast('Note posted'); }
+  if (k === 'session') { c.sessions.push({ d: g('s_d'), time: t12(g('s_tm')), t: g('s_t'), who: g('s_w') || c.trainer }); toast('Session added'); }
+  save(); render();
+});
+}
+</script>
+</body>
+</html>
