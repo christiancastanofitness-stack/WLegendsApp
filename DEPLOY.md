@@ -10,7 +10,8 @@ The site runs as a Cloudflare Worker, straight from this GitHub repo. Every push
 2. **Connect the repo.** In **Workers & Pages**, open the `wlegendsapp` Worker, go to **Settings**, then **Build**, and connect the GitHub repo **WLegendsApp** on branch `main`. Leave the build command empty. The deploy command is `npx wrangler deploy`.
 3. **Coach key.** Under **Settings**, then **Variables and Secrets**, add a **Secret** called `COACH_KEY`, with a long password only coaches know.
 4. **Claude.** Add a second secret called `ANTHROPIC_API_KEY` with an API key from console.anthropic.com. This turns on the voice program builder. Optional: a plain variable `AI_MODEL` to pick a different Claude model.
-5. Push anything to `main`, or click **Deploy** on the latest build, so it goes live.
+5. **Bam Bam.** For the live consultation in the sign up, add a secret called `LEMONSLICE_API_KEY` with the key from lemonslice.com/developers. Bam Bam also needs `ANTHROPIC_API_KEY` from step 4, which reads his conversation into the intake answers. Optional variables: `LEMONSLICE_AGENT_ID` to use a different avatar, and `AI_FAST_MODEL` for the model that reads the answers. Until both keys are set, new clients only see the regular form.
+6. Push anything to `main`, or click **Deploy** on the latest build, so it goes live.
 
 ## Upload your first clip
 

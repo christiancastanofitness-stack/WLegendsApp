@@ -125,6 +125,7 @@ fieldset{border:0;padding:0;margin:0 0 18px}legend{font-size:13px;color:var(--so
 <script src="js/builder.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/plan.js"></script>
+<script src="js/bambam.js"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -329,7 +330,9 @@ window.WL = { get db() { return db; }, get user() { return user; }, get current(
   get coachClient() { return db.clients.find(c => c.id === coachClient); }, COACH, DAY, MON, save, render, toast, views: { body, strength, training, photos, overview, program: programView, get sessions() { return sessionsView; } }, esc, pd, fd, fdy, iso, today, byDate, first,
   /* old screen names still work: the Train tab maps them to its own sections */
   go(k) { const r = (window.WLX || {}).route; tab = r ? r(k) : k; renderTabs(tabList); render(); window.scrollTo(0, 0); },
-  pickClient(id) { coachClient = id; parsed = null; render(); }, buildProgram };
+  pickClient(id) { coachClient = id; parsed = null; render(); }, buildProgram,
+  /* the intake, for js/bambam.js */
+  get iq() { return iq; }, intakeStep(n) { istep = n; renderIntake(); window.scrollTo(0, 0); }, GOALS, PARQ, AREAS, onServer: () => SERVER };
 
 /* ---------- sign in ---------- */
 const creds = [['Jordan Reyes, client', 'jordan@thewlegends.demo'], ['Maya Chen, client', 'maya@thewlegends.demo'], ['Christian, coach view', COACH.email]];
@@ -383,6 +386,8 @@ $('#cancelIntake').addEventListener('click', () => { if (istep > 0) { istep--; r
 const inp = (id, l, type = 'text', ex = '') => `<div class="field"><label for="${id}">${l}</label><input id="${id}" name="${id}" type="${type}" value="${esc(iq[id] ?? '')}" ${ex}></div>`;
 const radios = (name, opts) => `<div class="opts">${opts.map(([v, l]) => `<label class="opt"><input type="radio" name="${name}" value="${esc(v)}" ${String(iq[name]) === String(v) ? 'checked' : ''} required>${esc(l)}</label>`).join('')}</div>`;
 function renderIntake() {
+  $('#intakeWrap').classList.remove('bb-on');
+  if (istep === 1 && !iq.mode && window.WLB && window.WLB.chooser()) { $('#cancelIntake').textContent = 'Back'; return; }
   const s = istep, body = [
     () => `<div class="row2">${inp('name', 'Full name', 'text', 'required autocomplete="name"')}${inp('email', 'Email', 'email', 'required autocomplete="email"')}</div><div class="row2">${inp('age', 'Age', 'number', 'required min="16" max="100"')}${inp('height', 'Height', 'text', 'placeholder="5 ft 10 in"')}</div><fieldset><legend>Sex, for body composition estimates</legend>${radios('sex', [['Female','Female'],['Male','Male'],['Prefer not to say','Prefer not to say']])}</fieldset>`,
     () => `<fieldset><legend>Your main goal</legend>${radios('goal', GOALS)}</fieldset><div class="field"><label for="success">What does success look like in 12 weeks?</label><textarea id="success" name="success" required>${esc(iq.success || '')}</textarea></div>${inp('event', 'Training for an event? Name and date', 'text', 'placeholder="Optional"')}<div class="field"><label for="why">Why now?</label><textarea id="why" name="why">${esc(iq.why || '')}</textarea></div>`,
