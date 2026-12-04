@@ -8,7 +8,16 @@
 const CONFIG = {
   /* The W Legends client site on Mindbody (site 5757471). "book" is the front door where clients sign in or create an account,
      "packages" opens the online store. Anything left empty falls back to "book". Never put a staff sign in link here. */
-  mindbody: { book: 'https://clients.mindbodyonline.com/classic/ws?studioid=5757471', assessment: '', packages: 'https://clients.mindbodyonline.com/classic/ws?studioid=5757471&stype=41', christian: '', matt: '' },
+  mindbody: {
+    book: 'https://clients.mindbodyonline.com/classic/ws?studioid=5757471&stype=-9&sTG=2&sView=day&sLoc=0&sTrn=7',
+    assessment: 'https://clients.mindbodyonline.com/classic/ws?studioid=5757471&stype=-9&sTG=2&sView=day&sLoc=0&sTrn=7',
+    single: 'https://go.mindbodyonline.com/book/app/pricing/5757471/100003?source=buy_now_link&link_type=pricing&site_id=138458&inlineIdentity=true',
+    pack10: 'https://go.mindbodyonline.com/book/app/pricing/5757471/100004?source=buy_now_link&link_type=pricing&site_id=138458&inlineIdentity=true',
+    packages: 'https://clients.mindbodyonline.com/classic/ws?studioid=5757471&stype=41&sTG=2',
+    widgetId: 'e27589383d1',
+    christian: '',
+    matt: ''
+  },
   studio: {
     name: 'W Legends Elevate', where: '11th floor, W Hollywood', hotel: 'W Hollywood',
     address: '6250 Hollywood Blvd, Los Angeles, CA 90028',
@@ -163,7 +172,19 @@ const overviewExtras = c => c.assess
   ? `<div class="grid g3 x-row">${checkinCard(c)}${habitsCard(c)}${milestonesCard(c)}</div><div class="grid g2 x-row">${coachCard(c)}${homeworkCard(c)}</div>`
   : `<div class="grid g2 x-row">${coachCard(c)}${homeworkCard(c)}</div>`;
 
-const bookingPanel = c => `<section class="card x-split"><figure><img src="media/matt-rower.jpg" alt="Matt Tralli on the rower at W Legends Elevate" loading="lazy"></figure><div class="x-body"><p class="soft small">Opens Mindbody in a new tab</p><h2>Book and pay in one place</h2><p class="soft">Pick your time, pay and manage your sessions on Mindbody. Your coach adds booked sessions to the list below.</p><div class="x-cta">${bookBtn('book', 'Book a session')}${bookBtn('assessment', c.assess ? 'Book a reassessment' : 'Book your assessment', 'ghost')}${bookBtn('packages', 'Buy sessions', 'ghost')}</div></div></section>`;
+const bookingPanel = c => `<section class="card x-split"><figure><img src="media/matt-rower.jpg" alt="Matt Tralli on the rower at W Legends Elevate" loading="lazy"></figure><div class="x-body"><p class="soft small">One on One Personal Training</p><h2>Book and pay in one place</h2><p class="soft">Book 60 minute sessions directly with W Legends Trainer or buy a single session or 10 session package online. Packages expire 12 months from purchase.</p><div class="x-cta">${bookBtn('single', 'Single session · $150')}${bookBtn('pack10', '10 session package · $1,300', 'ghost')}${bookBtn('book', 'Open Mindbody', 'ghost')}</div></div></section><section class="card x-mb-card"><div class="head" style="margin-bottom:14px"><h3>Book with W Legends Trainer</h3><p class="soft small">Monday to Friday, 10 AM to 5 PM · 60 min</p></div><div class="x-mb-frame"><div class="mindbody-widget" data-widget-type="Appointments" data-widget-id="${esc(CONFIG.mindbody.widgetId)}"></div></div></section>`;
+
+function mountMindbodyWidgets() {
+  const nodes = document.querySelectorAll('.mindbody-widget:not([data-mb-mounted])');
+  if (!nodes.length) return;
+  nodes.forEach(n => n.setAttribute('data-mb-mounted', '1'));
+  document.querySelectorAll('script[data-mb-embed]').forEach(s => s.remove());
+  const s = document.createElement('script');
+  s.async = true;
+  s.setAttribute('data-mb-embed', '1');
+  s.src = 'https://brandedweb.mindbodyonline.com/embed/widget.js';
+  document.body.appendChild(s);
+}
 
 const msgList = (c, who) => W().byDate(c.msgs).map(m => `<div class="when"><div class="d">${W().fd(m.d)}<small>${esc(who)}</small></div><p>${esc(m.x)}</p></div>`).join('');
 function thread(c) {
@@ -208,6 +229,7 @@ function after(tab, c) {
   }
   if (tab === 'sessions' && view.firstElementChild) view.firstElementChild.insertAdjacentHTML('afterend', bookingPanel(c));
   if (tab === 'coaches') { const band = view.querySelector('.x-band'); if (band) band.insertAdjacentHTML('beforebegin', messageCard(c)); }
+  mountMindbodyWidgets();
 }
 
 /* ---------- events ---------- */
@@ -261,7 +283,7 @@ document.addEventListener('keydown', e => {
   const s = e.target.closest && e.target.closest('#xShots'); if (!s) return;
   e.preventDefault(); s.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * s.clientWidth * .8 });
 });
-document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('a[data-book]').forEach(a => { const u = bookUrl(a.dataset.book); if (u) a.href = u; }));
+document.addEventListener('DOMContentLoaded', () => { document.querySelectorAll('a[data-book]').forEach(a => { const u = bookUrl(a.dataset.book); if (u) a.href = u; }); mountMindbodyWidgets(); });
 
 window.WLX = {
   CONFIG,
