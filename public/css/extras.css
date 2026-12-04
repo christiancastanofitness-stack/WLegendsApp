@@ -548,3 +548,8 @@ details.nx-cday:first-of-type{margin-top:10px;border-top:0;padding-top:0}
 .pl-b summary::-webkit-details-marker{display:none}
 .pl-b summary::before{content:'+';font-weight:700;margin-right:8px}.pl-b[open] summary::before{content:'\2212'}
 .pl-b summary>span:first-child{flex:1}
+
+/* ---------- mindbody branded web embed ---------- */
+.x-mb-card{margin-bottom:16px}
+.x-mb-frame{background:#fff;border:1px solid var(--line);padding:16px;min-height:460px;color:#080808;color-scheme:light}
+.x-mb-frame iframe{display:block;width:100%;border:0;background:#fff;color-scheme:light}
