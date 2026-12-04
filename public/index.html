@@ -384,21 +384,28 @@ const ISTEPS = ['About you', 'Your goals', 'Health screen', 'Lifestyle', 'Traini
 $('#startIntake').addEventListener('click', () => { iq = { parq: [0,0,0,0,0,0], injuries: [], consent: {} }; istep = 0; show('intakeWrap'); renderIntake(); window.scrollTo(0, 0); });
 $('#cancelIntake').addEventListener('click', () => { if (istep > 0) { istep--; renderIntake(); } else show('login'); window.scrollTo(0, 0); });
 const inp = (id, l, type = 'text', ex = '') => `<div class="field"><label for="${id}">${l}</label><input id="${id}" name="${id}" type="${type}" value="${esc(iq[id] ?? '')}" ${ex}></div>`;
+const NQ = () => (window.WLX && window.WLX.NQ) || { ALLERGENS: [], HEALTH: [] };
 const radios = (name, opts) => `<div class="opts">${opts.map(([v, l]) => `<label class="opt"><input type="radio" name="${name}" value="${esc(v)}" ${String(iq[name]) === String(v) ? 'checked' : ''} required>${esc(l)}</label>`).join('')}</div>`;
+/** A new client record, with the nutrition plan built from the intake when the answers allow it. */
+function newClient(c) { try { if (window.WLX && window.WLX.autoNutri) window.WLX.autoNutri(c); } catch (e) {} return c; }
 function renderIntake() {
   $('#intakeWrap').classList.remove('bb-on');
   if (istep === 1 && !iq.mode && window.WLB && window.WLB.chooser()) { $('#cancelIntake').textContent = 'Back'; return; }
   const s = istep, body = [
-    () => `<div class="row2">${inp('name', 'Full name', 'text', 'required autocomplete="name"')}${inp('email', 'Email', 'email', 'required autocomplete="email"')}</div><div class="row2">${inp('age', 'Age', 'number', 'required min="16" max="100"')}${inp('height', 'Height', 'text', 'placeholder="5 ft 10 in"')}</div><fieldset><legend>Sex, for body composition estimates</legend>${radios('sex', [['Female','Female'],['Male','Male'],['Prefer not to say','Prefer not to say']])}</fieldset>`,
+    () => `<div class="row2">${inp('name', 'Full name', 'text', 'required autocomplete="name"')}${inp('email', 'Email', 'email', 'required autocomplete="email"')}</div><div class="row2">${inp('age', 'Age', 'number', 'required min="16" max="100"')}${inp('height', 'Height', 'text', 'required placeholder="5 ft 10 in"')}</div><div class="row2">${inp('weight', 'Weight, lb', 'number', 'required step="0.1" min="70" max="600"')}</div><fieldset><legend>Sex, for body composition estimates</legend>${radios('sex', [['Female','Female'],['Male','Male'],['Prefer not to say','Prefer not to say']])}</fieldset>`,
     () => `<fieldset><legend>Your main goal</legend>${radios('goal', GOALS)}</fieldset><div class="field"><label for="success">What does success look like in 12 weeks?</label><textarea id="success" name="success" required>${esc(iq.success || '')}</textarea></div>${inp('event', 'Training for an event? Name and date', 'text', 'placeholder="Optional"')}<div class="field"><label for="why">Why now?</label><textarea id="why" name="why">${esc(iq.why || '')}</textarea></div>`,
     () => `<p class="soft small" style="margin-bottom:8px">Answer honestly. A yes doesn't stop you training with us. It means we check in with your doctor first.</p>${PARQ.map((t, i) => `<div class="yn"><span>${t}</span><div class="chips"><label class="opt"><input type="radio" name="pq${i}" value="0" ${!iq.parq[i] ? 'checked' : ''}>No</label><label class="opt"><input type="radio" name="pq${i}" value="1" ${iq.parq[i] ? 'checked' : ''}>Yes</label></div></div>`).join('')}
       <fieldset style="margin-top:22px"><legend>Any current pain or past injuries?</legend><div class="opts">${AREAS.map(a => `<label class="opt"><input type="checkbox" name="inj" value="${a}" ${iq.injuries.includes(a) ? 'checked' : ''}>${a}</label>`).join('')}</div></fieldset>
       <div class="field"><label for="injNote">Tell us more about any injury, surgery or pain</label><textarea id="injNote" name="injNote">${esc(iq.injNote || '')}</textarea></div>
-      <div class="field"><label for="meds">Medications or supplements we should know about</label><textarea id="meds" name="meds" placeholder="Optional">${esc(iq.meds || '')}</textarea></div>`,
+      <div class="field"><label for="meds">Medications or supplements we should know about</label><textarea id="meds" name="meds" placeholder="Optional">${esc(iq.meds || '')}</textarea></div>
+      <fieldset><legend>For your nutrition plan. Tick anything that applies and your coach sets your numbers with you.</legend><div class="opts">${NQ().HEALTH.map(([k, l]) => `<label class="opt"><input type="checkbox" name="nh" value="${k}" ${(iq.nhealth || []).includes(k) ? 'checked' : ''}>${esc(l)}</label>`).join('')}</div></fieldset>`,
     () => `<div class="row2">${inp('sleep', 'Average sleep a night, hours', 'number', 'required step="0.5" min="3" max="12"')}${inp('stress', 'Stress level, 1 to 10', 'number', 'required min="1" max="10"')}</div>
       <fieldset><legend>Your work day</legend>${radios('work', [['Mostly sitting','Mostly sitting'],['Mixed','Mixed'],['On my feet','On my feet']])}</fieldset>
       <fieldset><legend>How you eat right now</legend>${radios('food', [['Cooks most meals','Cook most meals'],['Mix of both','Mix of both'],['Eats out most days','Eat out most days']])}</fieldset>
-      <div class="row2">${inp('alcohol', 'Drinks a week', 'number', 'min="0" max="50"')}${inp('water', 'Water a day, in glasses', 'number', 'min="0" max="20"')}</div>`,
+      <div class="row2">${inp('alcohol', 'Drinks a week', 'number', 'min="0" max="50"')}${inp('water', 'Water a day, in glasses', 'number', 'min="0" max="20"')}</div>
+      <fieldset><legend>Eating style</legend>${radios('diet', [['none','No restrictions'],['pescatarian','Pescatarian'],['vegetarian','Vegetarian'],['vegan','Vegan']])}</fieldset>
+      <fieldset><legend>Allergies and intolerances</legend><div class="opts">${NQ().ALLERGENS.map(([k, l]) => `<label class="opt"><input type="checkbox" name="al" value="${k}" ${(iq.allergies || []).includes(k) ? 'checked' : ''}>${esc(l)}</label>`).join('')}</div></fieldset>
+      ${inp('dislikes', 'Foods you won\'t eat', 'text', 'maxlength="120" placeholder="Optional. Mushrooms, tuna"')}`,
     () => `<fieldset><legend>Training experience</legend>${radios('exp', [['New to training','New to training'],['1 to 3 years','1 to 3 years'],['More than 3 years','More than 3 years']])}</fieldset>
       <fieldset><legend>Days a week you can train</legend>${radios('days', [[3,'3 days'],[4,'4 days'],[5,'5 days'],[6,'6 days']])}</fieldset>
       <fieldset><legend>Best time to train</legend>${radios('times', [['Early morning','Early morning'],['Midday','Midday'],['Evening','Evening']])}</fieldset>
@@ -413,12 +420,14 @@ function renderIntake() {
   $('#intake').innerHTML = `<p class="soft">Client intake · Step ${s + 1} of ${ISTEPS.length}</p><h1 style="margin-top:6px">${ISTEPS[s]}</h1><div class="steps">${ISTEPS.map((_, i) => `<i class="${i <= s ? 'on' : ''}"></i>`).join('')}</div>
     <form id="iform" novalidate>${body}<div style="display:flex;gap:12px;margin-top:8px"><button class="btn" type="submit">${s === ISTEPS.length - 1 ? 'Create my profile' : 'Continue'}</button></div></form>`;
   $('#cancelIntake').textContent = s ? 'Back' : 'Cancel';
+  if (window.WLB && window.WLB.afterRender) window.WLB.afterRender(s);
 }
 $('#intake').addEventListener('submit', e => {
   e.preventDefault(); const f = e.target; if (!f.reportValidity()) return;
   const fdta = new FormData(f);
-  for (const [k, v] of fdta.entries()) if (!/^pq\d|^inj$|^c_/.test(k)) iq[k] = v;
-  if (istep === 2) { iq.parq = PARQ.map((_, i) => +fdta.get('pq' + i)); iq.injuries = fdta.getAll('inj'); }
+  for (const [k, v] of fdta.entries()) if (!/^pq\d|^inj$|^c_|^nh$|^al$/.test(k)) iq[k] = v;
+  if (istep === 2) { iq.parq = PARQ.map((_, i) => +fdta.get('pq' + i)); iq.injuries = fdta.getAll('inj'); iq.nhealth = fdta.getAll('nh'); iq.nscreen = 1; }
+  if (istep === 3) iq.allergies = fdta.getAll('al');
   if (istep === 0 && SERVER) {
     if (iq.checked !== iq.email.toLowerCase()) {
       api('check-email', { method: 'POST', body: JSON.stringify({ email: iq.email }) }).then(r => r.json()).then(j => {
@@ -438,17 +447,17 @@ $('#intake').addEventListener('submit', e => {
       api('signup', { method: 'POST', body: JSON.stringify({ name, email, password: pass }) }).then(async r => {
         const j = await r.json().catch(() => ({})); if (!r.ok) { btn.disabled = false; return toast(j.error || 'Could not create your profile. Try again.'); }
         load({ me: j.me, client: null, shared: {} });
-        db.clients.push({ id: me.id, name, email: email.toLowerCase(), since: today(), trainer: COACH.name, intake: { ...rest, days: +rest.days, done: today() }, assess: null, program: null, metrics: [], prs: [], workouts: [], notes: [], sessions: [], photos: [] });
+        db.clients.push(newClient({ id: me.id, name, email: email.toLowerCase(), since: today(), trainer: COACH.name, intake: { ...rest, days: +rest.days, done: today() }, assess: null, program: null, metrics: [], prs: [], workouts: [], notes: [], sessions: [], photos: [] }));
         save(); toast('Profile created'); enterAs();
         api('state').then(r => r.ok && r.json()).then(st => { if (st && st.shared) { Object.assign(db, st.shared); SHARED.forEach(k => { sentS[k] = JSON.stringify(db[k] ?? null); }); render(); } }).catch(() => {});
       }).catch(() => { btn.disabled = false; toast('Could not reach the server. Try again.'); });
       return;
     }
     const id = 'c' + Date.now();
-    db.clients.push({ id, name, email: email.toLowerCase(), pass, since: today(), trainer: COACH.name, intake: { ...rest, days: +rest.days, done: today() }, assess: null, program: null, metrics: [], prs: [], workouts: [], notes: [], sessions: [], photos: [] });
+    db.clients.push(newClient({ id, name, email: email.toLowerCase(), pass, since: today(), trainer: COACH.name, intake: { ...rest, days: +rest.days, done: today() }, assess: null, program: null, metrics: [], prs: [], workouts: [], notes: [], sessions: [], photos: [] }));
     save(); user = { coach: false, id }; tab = 'train'; toast('Profile created'); return enter();
   }
-  istep++; renderIntake(); window.scrollTo(0, 0);
+  istep = window.WLB && window.WLB.nextStep ? window.WLB.nextStep(istep) : istep + 1; renderIntake(); window.scrollTo(0, 0);
 });
 
 /* ---------- client views ---------- */
@@ -603,7 +612,7 @@ function coachView() {
     return pick + `<div class="card"><h2>No clients yet</h2><p class="soft" style="margin-top:8px">When someone taps Become a W Legend and finishes the intake, they show up here. Meanwhile, build your library and templates.</p></div>
       <div class="sub" id="tools">${T.map(([k, n]) => `<button class="chip" type="button" data-t="${k}" aria-pressed="${k === tool}">${n}</button>`).join('')}</div>${V[tool] ? V[tool](null) : ''}`;
   }
-  const st = !c.assess ? 'Intake done, assessment next' : !c.program?.published ? 'Program waiting for your approval' : 'Active · ' + c.program.name + ', week ' + c.program.week;
+  const st = c.program?.published ? 'Active · ' + c.program.name + ', week ' + c.program.week : c.program ? 'Program drafted, waiting for your approval' : 'Intake done, build the program' + (c.assess ? '' : '. Assessment optional');
   const flags = [...((c.intake?.parq || []).some(Boolean) ? ['Health screen yes, get doctor clearance'] : []), ...(c.intake?.injuries || []).map(i => i + ' history'), ...(!c.intake?.consent?.voice ? ['No consent to record audio'] : [])];
   const tools = [['program', 'Program builder'], ['tpl', 'Workout templates'], ['exlib', 'Exercise library'], ['live', 'Live session'], ['assess', 'Assessment'], ['log', 'Quick log'], ['intake', 'Intake answers'], ...((window.WLX || {}).tools || [])];
   return pick + `<div class="card" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center">
@@ -662,11 +671,11 @@ function intakeTool(c) {
   const q = c.intake; if (!q) return '<div class="card"><p>No intake on file.</p></div>';
   const r = (k, v) => `<tr><td>${k}</td><td>${esc(v) || '<span class="soft">None</span>'}</td></tr>`;
   return `<div class="card"><h3 style="margin-bottom:12px">Intake answers · ${q.done ? fdy(q.done) : ''}</h3><table class="stack"><thead><tr><th>Question</th><th>Answer</th></tr></thead><tbody>
-    ${r('Age, sex, height', [q.age, q.sex, q.height].filter(Boolean).join(', '))}${r('Main goal', (GOALS.find(g => g[0] === q.goal) || [])[1])}${r('Success in 12 weeks', q.success)}${r('Event', q.event)}${r('Why now', q.why)}
+    ${r('Age, sex, height, weight', [q.age, q.sex, q.height, q.weight ? q.weight + ' lb' : ''].filter(Boolean).join(', '))}${r('Main goal', (GOALS.find(g => g[0] === q.goal) || [])[1])}${r('Success in 12 weeks', q.success)}${r('Event', q.event)}${r('Why now', q.why)}
     ${r('Health screen', (q.parq || []).some(Boolean) ? 'Yes on: ' + PARQ.filter((_, i) => q.parq[i]).join(' ') : 'All no')}${r('Pain or injuries', (q.injuries || []).join(', '))}${r('Injury details', q.injNote)}${r('Medications', q.meds)}
     ${r('Sleep and stress', (q.sleep ? q.sleep + ' hours sleep' : '') + (q.stress ? ', stress ' + q.stress + ' of 10' : ''))}${r('Work day', q.work)}${r('Eating', q.food)}${r('Drinks a week', q.alcohol)}
-    ${r('Experience', q.exp)}${r('Days a week', q.days)}${r('Best time', q.times)}${r('Loves and hates', q.likes)}
-    ${r('Consent', ['Data' + (q.consent?.data ? ' yes' : ' no'), 'Session audio' + (q.consent?.voice ? ' yes' : ' no'), 'Photos' + (q.consent?.photos ? ' yes' : ' no')].join(', '))}</tbody></table></div>`;
+    ${r('Experience', q.exp)}${r('Days a week', q.days)}${r('Best time', q.times)}${r('Loves and hates', q.likes)}${r('Water a day', q.water ? q.water + ' glasses' : '')}${r('Eating style', ({ none: 'No restrictions' })[q.diet] || q.diet)}${r('Allergies', (q.allergies || []).map(k => (NQ().ALLERGENS.find(a => a[0] === k) || [, k])[1]).join(', '))}${r('Won\'t eat', q.dislikes)}${r('Nutrition health screen', q.nscreen ? ((q.nhealth || []).map(k => (NQ().HEALTH.find(a => a[0] === k) || [, k])[1]).join(', ') || 'Nothing applies') : '')}${r('Answered', q.mode === 'live' ? 'Live consultation with Bam Bam' : 'Form')}
+    ${r('Consent', ['Data' + (q.consent?.data ? ' yes' : ' no'), 'Session audio' + (q.consent?.voice ? ' yes' : ' no'), 'Photos' + (q.consent?.photos ? ' yes' : ' no')].join(', '))}</tbody></table>${Array.isArray(q.consultation) && q.consultation.length ? `<details style="margin-top:14px"><summary class="x-link" style="cursor:pointer">Read the conversation with Bam Bam</summary><div style="display:grid;gap:8px;margin-top:10px">${q.consultation.map(m => `<p class="small"><b>${m.who === 'you' ? esc(first(c.name)) : 'Bam Bam'}:</b> ${esc(m.text)}</p>`).join('')}</div></details>` : ''}</div>`;
 }
 function t12(v) { const [h, m] = v.split(':').map(Number); return ((h % 12) || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); }
 $('#view').addEventListener('click', e => {

@@ -84,13 +84,32 @@ const mbar = m => { const kc = m.p * 4 + m.c * 4 + m.f * 9 || 1, pc = [m.p * 4, 
 /* ---------- the plan ---------- */
 function prefill(c) {
   const q = c.intake || {}, a = c.assess && c.assess.last, m = c.metrics.length ? W().byDate(c.metrics)[0] : null;
-  const h = /(\d+)\s*ft\s*(\d+)?/.exec(q.height || ''), days = q.days == null ? 4 : +q.days;
+  const days = q.days == null ? 4 : +q.days;
   let lvl = days <= 2 ? 1 : days <= 4 ? 2 : 3;
   if (q.work === 'On my feet') lvl++;
   if (!days) lvl = q.work === 'On my feet' ? 1 : 0;
-  return { age: q.age || '', sex: q.sex || '', heightIn: h ? +h[1] * 12 + (+h[2] || 0) : '', weight: (m && m.w) || (a && a.w) || '', bf: (a && a.bf) || (m && m.bf) || '', lbm: '',
+  return { age: q.age || '', sex: q.sex || '', heightIn: inches(q.height), weight: (m && m.w) || (a && a.w) || +q.weight || '', bf: (a && a.bf) || (m && m.bf) || '', lbm: '',
     activity: Math.min(4, lvl), days, goal: { strength: 'recomp', muscle: 'muscle', fatloss: 'fatloss', hybrid: 'performance', health: 'recomp' }[q.goal] || 'recomp',
-    diet: 'none', allergies: [], dislikes: '', meals: 4, health: [] };
+    diet: q.diet || 'none', allergies: q.allergies || [], dislikes: q.dislikes || '', meals: 4, health: q.nhealth || [] };
+}
+/* height as people type it: 5 ft 10, 5'10", 70 in, 178 cm */
+function inches(t) {
+  t = String(t || '').toLowerCase(); let m;
+  if ((m = /(\d)\s*(?:ft|feet|foot|'|’)\s*(\d{1,2})?/.exec(t))) return +m[1] * 12 + (+m[2] || 0);
+  if ((m = /(\d{3})\s*(?:cm)?/.exec(t)) && +m[1] >= 120 && +m[1] <= 230) return Math.round(+m[1] / 2.54);
+  if ((m = /^(\d{2})\s*(?:in|inches|")?$/.exec(t.trim())) && +m[1] >= 48 && +m[1] <= 90) return +m[1];
+  if ((m = /^(\d)\s+(\d{1,2})$/.exec(t.trim()))) return +m[1] * 12 + +m[2];
+  return '';
+}
+/* A new client's nutrition plan, built the moment the profile is made, from the intake (live with Bam Bam or the form).
+   Same guardrails as the nutrition form: a health screen answer means no generated numbers, the coach sets them. */
+function autoNutri(c) {
+  const q0 = c && c.intake; if (!q0 || !q0.nscreen || !(+q0.weight > 0)) return false;
+  const q = prefill(c); if (!+q.age || !q.heightIn || !q.weight) return false;
+  const n = nutri(c); if (n.intake) return false;
+  n.intake = q; n.review = q.health.length > 0; n.started = W().today(); n.sample = 0;
+  n.plan = n.review ? null : buildPlan(q);
+  return true;
 }
 const withMacros = pl => { pl.f = r0(pl.kcal * pl.fatPct / 9); pl.c = Math.max(0, r0((pl.kcal - pl.p * 4 - pl.f * 9) / 4)); return pl; };
 function buildPlan(q) {
@@ -645,6 +664,8 @@ document.addEventListener('submit', async e => {
 
 /* ---------- register with the portal ---------- */
 X.views.nutrition = view;
+X.autoNutri = autoNutri;
+X.NQ = { ALLERGENS, HEALTH };
 if (X.banners) X.banners.nutrition = ['media/ev-fuel-bar.jpg', '50% 38%'];
 X.tools.push(['nutrition', 'Nutrition'], ['nutrition-lib', 'Recipes and supplements']);
 X.toolViews.nutrition = coachTool;

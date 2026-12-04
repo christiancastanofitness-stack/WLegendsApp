@@ -1,8 +1,9 @@
 /* W Legends client portal: the live consultation with Bam Bam.
    After a new client gives their basics, they pick a live consultation or the form. Live, Bam Bam is a LemonSlice avatar
    in a Daily video room: he talks, listens and asks the intake questions. Claude reads the conversation on the server and
-   fills in the answers on screen as they go. When they finish, the regular intake steps open with everything filled in
-   so they can check it. Server only. Loads after js/plan.js. */
+   fills in the answers on screen as they go. When the call ends with every required answer logged, the client goes
+   straight to the last step (password and consent) with a summary of what Bam Bam logged. Anything he missed opens
+   only the form step that holds it. Server only. Loads after js/plan.js. */
 (() => {
 'use strict';
 const W = () => window.WL, $id = id => document.getElementById(id), esc = v => W().esc(v), first = n => W().first(n);
@@ -15,10 +16,17 @@ const SECS = ['Goals', 'Health screen', 'Lifestyle', 'Training'];
 const F = [
   ['goal', 0, 'Main goal'], ['success', 0, 'A win in 12 weeks'], ['event', 0, 'Event'], ['why', 0, 'Why now'],
   ['pq0', 1, 'Heart condition or blood pressure'], ['pq1', 1, 'Chest pain'], ['pq2', 1, 'Dizziness or fainting'], ['pq3', 1, 'Other chronic condition'], ['pq4', 1, 'Prescribed medication'], ['pq5', 1, 'Supervised activity only'],
-  ['injuries', 1, 'Pain or injuries'], ['meds', 1, 'Medications or supplements'],
+  ['injuries', 1, 'Pain or injuries'], ['meds', 1, 'Medications or supplements'], ['nhealth', 1, 'Nutrition health screen'],
   ['sleep', 2, 'Sleep'], ['stress', 2, 'Stress'], ['work', 2, 'Work day'], ['food', 2, 'Eating'], ['alcohol', 2, 'Drinks a week'], ['water', 2, 'Water a day'],
+  ['diet', 2, 'Eating style'], ['allergies', 2, 'Food allergies'], ['dislikes', 2, 'Foods you won\'t eat'],
   ['exp', 3, 'Training experience'], ['days', 3, 'Days a week'], ['times', 3, 'Best time to train'], ['likes', 3, 'Loves and hates']
 ];
+
+/* answers the client must give before the profile can be made; the rest are optional and default to empty */
+const NEED = ['goal', 'success', 'pq0', 'pq1', 'pq2', 'pq3', 'pq4', 'pq5', 'injuries', 'nhealth', 'sleep', 'stress', 'work', 'food', 'diet', 'exp', 'days', 'times'];
+const OPTIONAL = ['event', 'why', 'meds', 'alcohol', 'water', 'likes', 'injNote', 'dislikes'];
+const STEP = [1, 2, 3, 4]; // section index to intake step
+const missing = () => F.filter(f => NEED.includes(f[0]) && !got[f[0]]);
 
 /* ---------- styles, kept with the feature ---------- */
 const css = `
@@ -38,6 +46,11 @@ const css = `
 .bb-live-tag{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:2px 10px;border-radius:999px;background:#080808;color:#fff;font:700 11px/1.6 Inter,sans-serif;letter-spacing:.14em;vertical-align:middle;font-style:normal}
 .bb-live-tag::before,.bb-dot{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;animation:bbBlink 1.2s infinite}
 @keyframes bbBlink{50%{opacity:.25}}
+.bb-sum{border:1.5px solid #4a4a4a;border-radius:26px;padding:20px 22px;margin:4px 0 26px}
+.bb-sum h3{margin:0 0 4px}.bb-sum .bb-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;padding:7px 0;border-top:1px solid #262626;font-size:14px}
+.bb-sum .bb-r span:first-child{opacity:.65}.bb-sum details{margin-top:10px}.bb-sum summary{cursor:pointer;font-weight:700}
+.bb-fix{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.bb-fix button{padding:8px 14px;border-radius:999px;border:1.5px solid #4a4a4a;background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}.bb-fix button:hover{border-color:#fff}
+.bb-miss{border-left:3px solid #fff;padding:10px 16px;margin:0 0 20px;font-size:15px}
 .bb-room{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,3.5vw,48px);align-items:start}
 .bb-stage{position:sticky;top:12px}
 .bb-screen{position:relative;aspect-ratio:2/3;max-height:74vh;margin:0 auto;border-radius:30px;overflow:hidden;background:#080808 url(media/bambam-stage.webp) 40% 60%/cover no-repeat;box-shadow:inset 0 0 0 1px #2a2a2a}
@@ -74,12 +87,12 @@ const css = `
 document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
 
 /* ---------- state ---------- */
-let call = null, session = null, chat = [], got = {}, fresh = '', state = 'idle', micOn = true, reading = false, again = false, readT = 0, endT = 0, fail = '';
+let call = null, session = null, chat = [], got = {}, fresh = '', state = 'idle', micOn = true, reading = false, again = false, readT = 0, endT = 0, autoT = 0, fail = '';
 const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 const PILL = { joining: 'Bam Bam is on his way', speaking: 'Bam Bam is talking', listening: 'Listening', idle: 'Bam Bam', ended: 'Call ended' };
 
 /* ---------- step one: live or the form ---------- */
-let enabled = false;
+let enabled = false, finishing = false;
 fetch('/api/health', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(h => { enabled = !!(h && h.bambam); }).catch(() => {});
 function chooser() {
   if (!W().onServer() || !enabled) return false;
@@ -87,10 +100,10 @@ function chooser() {
   $id('intake').innerHTML = `<div class="bb-pick">
     <div class="bb-hero"><img src="media/bambam-wave.webp" alt="Bam Bam waving"><p class="bb-bubble"><small>Bam Bam</small>Nice to meet you, ${esc(f)}. Want to talk it through with me live, or fill it out on your own?</p></div>
     <div class="bb-modes">
-      <button class="bb-mode main" type="button" id="bbLive">${MIC}<b>Start your live consultation with Bam Bam<span class="bb-live-tag">Live</span></b><span>A real video conversation. He asks, you talk, your answers fill in as you go. Ask him anything along the way. About 5 minutes.</span></button>
+      <button class="bb-mode main" type="button" id="bbLive">${MIC}<b>Start your live consultation with Bam Bam<span class="bb-live-tag">Live</span></b><span>A real video conversation. He asks, you talk, and that's your intake done. No form after. About 5 minutes.</span></button>
       <button class="bb-mode" type="button" id="bbForm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><b>Fill it out on your own</b><span>The same questions as a quick form. Type at your own pace.</span></button>
     </div>
-    <p class="small soft">Either way you check every answer before you create your profile. The live consultation uses your microphone.</p></div>`;
+    <p class="small soft">Live, you only set a password at the end. You can see and change anything Bam Bam logged. The live consultation uses your microphone.</p></div>`;
   $id('bbLive').addEventListener('click', start);
   $id('bbForm').addEventListener('click', () => { W().iq.mode = 'form'; W().intakeStep(1); });
   return true;
@@ -104,7 +117,7 @@ function shell() {
       <div class="bb-screen"><video id="bbVideo" playsinline autoplay muted aria-label="Bam Bam, live"></video><audio id="bbAudio" autoplay></audio>
         <div class="bb-wait" id="bbWait"><img src="media/bambam-wave.webp" alt=""><p>Bam Bam is on his way</p></div></div>
       <p class="bb-pill" aria-live="polite"><span class="bb-dot" aria-hidden="true"></span><span id="bbPill">Bam Bam is on his way</span></p>
-      <div class="bb-ctrls"><button class="btn ghost" type="button" id="bbMic" aria-pressed="false">Mute my mic</button><button class="btn" type="button" id="bbDone">I'm done, check my answers</button></div>
+      <div class="bb-ctrls"><button class="btn ghost" type="button" id="bbMic" aria-pressed="false">Mute my mic</button><button class="btn" type="button" id="bbDone">I'm done</button></div>
     </div>
     <div>
       <p class="bb-bubble" id="bbSays"><small>Bam Bam</small>Hang tight, I'm joining the call.</p>
@@ -141,7 +154,7 @@ async function start() {
       .on('camera-error', () => { note('Your microphone is blocked. Allow it for this site and start again, or type to Bam Bam below.'); })
       .on('error', () => ended('The call dropped. Your answers so far are saved below.'));
     await call.join(j.token ? { url: j.room_url, token: j.token } : { url: j.room_url });
-    clearTimeout(endT); endT = setTimeout(() => finish(true, 'That was a long one. Check the answers we have and fill in the rest.'), MAX_MINUTES * 60e3);
+    clearTimeout(endT); endT = setTimeout(() => finish(true, 'That was a long one. Fill in what Bam Bam didn\'t get to.'), MAX_MINUTES * 60e3);
   } catch (e) {
     teardown(); setState('ended'); const m = $id('bbMic'); if (m) m.hidden = true;
     $id('bbSays').innerHTML = '<small>Bam Bam</small>' + esc(e.message || 'Could not start the consultation.');
@@ -156,7 +169,17 @@ function onTrack(e) {
   if (e.track.kind === 'video') { const v = $id('bbVideo'); if (v) { v.srcObject = new MediaStream([e.track]); v.play().catch(() => {}); v.classList.add('on'); const w = $id('bbWait'); if (w) w.hidden = true; } }
   if (e.track.kind === 'audio') { const a = $id('bbAudio'); if (a) { a.srcObject = new MediaStream([e.track]); a.play().catch(() => note('Tap anywhere on the page to hear Bam Bam.')); } }
 }
-function onSpeaker(e) { if (!call || !e || !e.activeSpeaker) return; const local = call.participants().local; setState(local && e.activeSpeaker.peerId === local.session_id ? 'listening' : 'speaking'); }
+function onSpeaker(e) {
+  if (!call || !e || !e.activeSpeaker) return; const local = call.participants().local, me = local && e.activeSpeaker.peerId === local.session_id;
+  setState(me ? 'listening' : 'speaking'); if (me) clearTimeout(autoT);
+}
+/* once every required answer is in and Bam Bam wraps up, end the call by itself */
+const WRAP = /all set|that'?s (everything|all i need)|we'?re (done|good)|you'?re (done|all set)|see you|tap .*(done|check)/i;
+function maybeWrap(text) {
+  clearTimeout(autoT); if (!call || missing().length) return;
+  const all = F.every(f => got[f[0]]);
+  if (all || WRAP.test(text)) autoT = setTimeout(() => { if (call && !missing().length) finish(true); }, all && !WRAP.test(text) ? 9000 : 6000);
+}
 function onMessage(e) {
   const d = e && e.data; if (!d || typeof d !== 'object') return;
   if (d.type === 'bot_ready') {
@@ -164,8 +187,9 @@ function onMessage(e) {
     send(`Hi Bam Bam, I'm ${first(iq.name)}. I'm ready to start my W Legends intake.`, true);
   } else if (d.type === 'agent_transcription' && d.transcription) {
     add('bam', String(d.transcription)); const s = $id('bbSays'); if (s) s.innerHTML = '<small>Bam Bam</small>' + esc(d.transcription);
+    if (reading || readT) { const t = String(d.transcription); setTimeout(() => maybeWrap(t), 2500); } else maybeWrap(String(d.transcription));
   } else if (d.type === 'user_transcription' && d.transcription) {
-    add('you', String(d.transcription)); const y = $id('bbYou'); if (y) { y.hidden = false; y.querySelector('span').textContent = d.transcription; }
+    clearTimeout(autoT); add('you', String(d.transcription)); const y = $id('bbYou'); if (y) { y.hidden = false; y.querySelector('span').textContent = d.transcription; }
     scheduleRead();
   } else if (d.type === 'idle_timeout') ended('Bam Bam timed out after a quiet stretch. Your answers so far are saved below.');
   else if (d.type === 'daily_error' || d.type === 'video_generation_error') { if (d.fatal !== false) ended('Something went wrong on Bam Bam\'s side. Your answers so far are saved below.'); }
@@ -177,7 +201,7 @@ function add(who, text) { chat.push({ who, text: text.slice(0, 1000) }); if (cha
 function paintChat() { const c = $id('bbChat'); if (!c) return; c.innerHTML = chat.map(m => `<p class="${m.who === 'bam' ? 'b' : 'y'}">${esc(m.text)}</p>`).join(''); c.scrollTop = c.scrollHeight; const n = $id('bbChatN'); if (n) n.textContent = chat.length + (chat.length === 1 ? ' message' : ' messages'); }
 
 /* ---------- Claude reads the conversation into answers ---------- */
-function scheduleRead() { clearTimeout(readT); readT = setTimeout(read, 1200); }
+function scheduleRead() { clearTimeout(readT); readT = setTimeout(() => { readT = 0; read(); }, 1200); }
 async function read() {
   if (reading) { again = true; return; }
   reading = true;
@@ -193,7 +217,7 @@ function merge(a) {
   for (const [k, v] of Object.entries(a)) {
     if (k === 'parq') { iq.parq = iq.parq || [0, 0, 0, 0, 0, 0]; for (const [i, x] of Object.entries(v)) { iq.parq[+i] = x ? 1 : 0; if (!got['pq' + i]) fresh = 'pq' + i; got['pq' + i] = 1; } continue; }
     if (k === 'injNote') { iq.injNote = v; continue; }
-    if (k === 'injuries') { iq.injuries = v; if (!got.injuries) fresh = 'injuries'; got.injuries = 1; continue; }
+    if (k === 'injuries' || k === 'allergies' || k === 'nhealth') { iq[k] = v; if (k === 'nhealth') iq.nscreen = 1; if (!got[k]) fresh = k; got[k] = 1; continue; }
     if (iq[k] !== v || !got[k]) { if (!got[k]) fresh = k; iq[k] = v; got[k] = 1; }
   }
   paintLog();
@@ -203,6 +227,10 @@ function shown(k) {
   if (k.startsWith('pq')) return (iq.parq || [])[+k.slice(2)] ? 'Yes' : 'No';
   if (k === 'goal') return ((W().GOALS || []).find(g => g[0] === iq.goal) || [])[1] || iq.goal;
   if (k === 'injuries') return [(iq.injuries || []).join(', '), iq.injNote].filter(Boolean).join('. ') || 'None';
+  const NQ = (window.WLX && window.WLX.NQ) || { ALLERGENS: [], HEALTH: [] }, label = (list, x) => (list.find(a => a[0] === x) || [, x])[1];
+  if (k === 'allergies') return (iq.allergies || []).map(x => label(NQ.ALLERGENS, x)).join(', ') || 'None';
+  if (k === 'nhealth') return (iq.nhealth || []).map(x => label(NQ.HEALTH, x)).join(', ') || 'None of these';
+  if (k === 'diet') return { none: 'No restrictions', pescatarian: 'Pescatarian', vegetarian: 'Vegetarian', vegan: 'Vegan' }[iq.diet] || iq.diet;
   const units = { sleep: ' hours a night', stress: ' out of 10', alcohol: ' a week', water: ' glasses', days: ' days' };
   return iq[k] === '' ? 'None' : String(iq[k]) + (units[k] || '');
 }
@@ -213,26 +241,59 @@ function paintLog() {
   rows.innerHTML = h || '<p class="small soft" style="padding:10px 0">Your answers show up here as Bam Bam logs them.</p>';
   const n = F.filter(f => got[f[0]]).length; $id('bbCount').textContent = n + ' of ' + F.length + ' logged';
   $id('bbProg').innerHTML = SECS.map((s, i) => { const fs = F.filter(f => f[1] === i), d = fs.filter(f => got[f[0]]).length; return `<div class="${d ? 'on' : ''}"><i><b style="width:${d / fs.length * 100}%"></b></i>${s}</div>`; }).join('');
-  const b = $id('bbDone'); if (b && n === F.length) b.textContent = 'All set, check my answers';
+  const b = $id('bbDone'); if (b && !b.disabled) b.textContent = missing().length ? 'I\'m done' : 'All set, finish';
 }
 
 /* ---------- ending ---------- */
 function teardown() {
-  clearTimeout(endT); clearTimeout(readT);
+  clearTimeout(endT); clearTimeout(readT); clearTimeout(autoT); readT = 0;
   if (!call) return; const c = call; call = null;
   try { c.sendAppMessage({ event: 'force-end' }, '*'); } catch (e) {}
   setTimeout(() => { try { c.leave().finally(() => c.destroy()); } catch (e) { try { c.destroy(); } catch (e2) {} } }, 300);
 }
-function ended(msg) { if (!call) return; teardown(); setState('ended'); note(msg + ' Tap "I\'m done" to check them and fill in anything missing.'); }
+function ended(msg) { if (!call) return; teardown(); setState('ended'); note(msg + ' Tap "I\'m done" to finish. You only fill in what he didn\'t get to.'); }
 async function finish(read1, msg) {
+  if (finishing) return; finishing = true;
   if (call) { teardown(); }
-  if (read1 && chat.some(m => m.who === 'you')) { const b = $id('bbDone'); if (b) { b.disabled = true; b.textContent = 'Saving your answers'; } await read(); }
+  const b = $id('bbDone'); if (b) { b.disabled = true; b.textContent = 'Saving your answers'; }
+  if (read1 && chat.some(m => m.who === 'you')) { while (reading) await new Promise(r => setTimeout(r, 200)); await read(); }
+  finishing = false;
   const iq = W().iq; iq.mode = 'live'; iq.consultation = chat.slice(); iq.lemonsliceSession = session || '';
-  W().toast(msg || 'Check each answer, change anything Bam Bam got wrong, then continue.');
-  W().intakeStep(1);
+  for (const k of OPTIONAL) if (iq[k] == null) iq[k] = '';
+  const miss = missing();
+  if (!miss.length) { W().toast(msg || 'Bam Bam got everything. Set your password and you\'re in.'); return W().intakeStep(5); }
+  W().toast(msg || (miss.length === 1 ? 'Bam Bam missed one answer. Fill it in and you\'re done.' : `Bam Bam missed ${miss.length} answers. Fill them in and you're done.`));
+  W().intakeStep(STEP[miss[0][1]]);
+}
+
+/* ---------- after the call: only the steps with gaps, then the account step with a summary ---------- */
+/** Which intake step comes after step s. A live client skips every step Bam Bam already covered. */
+function nextStep(s) {
+  const iq = W().iq; if (iq.mode !== 'live' || s < 1 || s > 4) return s + 1;
+  F.forEach(f => { if (STEP[f[1]] === s) got[f[0]] = 1; }); // the client just answered this step on the form
+  const m = missing().find(f => STEP[f[1]] > s);
+  return m ? STEP[m[1]] : 5;
+}
+function afterRender(s) {
+  const iq = W().iq, box = $id('intake'); if (iq.mode !== 'live' || !box) return;
+  const form = $id('iform'); if (!form) return;
+  if (s >= 1 && s <= 4) {
+    const gaps = missing().filter(f => STEP[f[1]] === s).map(f => f[2]);
+    const p = document.createElement('p'); p.className = 'bb-miss';
+    p.textContent = gaps.length ? `Bam Bam didn't catch: ${gaps.join(', ')}. Everything else here is what he logged.` : 'This is what Bam Bam logged. Change anything he got wrong.';
+    form.prepend(p); return;
+  }
+  if (s !== 5) return;
+  const rows = F.filter(f => got[f[0]] || NEED.includes(f[0])).map(([k, , label]) => `<div class="bb-r"><span>${esc(label)}</span><span>${esc(shown(k))}</span></div>`).join('');
+  const card = document.createElement('div'); card.className = 'bb-sum';
+  card.innerHTML = `<h3>Bam Bam logged your intake</h3><p class="small soft">Your coach sees all of this, plus the full conversation.</p>
+    <details><summary>See your answers</summary>${rows}</details>
+    <div class="bb-fix">${SECS.map((t, i) => `<button type="button" data-step="${STEP[i]}">Change ${esc(t.toLowerCase())}</button>`).join('')}</div>`;
+  card.querySelectorAll('[data-step]').forEach(x => x.addEventListener('click', () => W().intakeStep(+x.dataset.step)));
+  form.before(card);
 }
 addEventListener('pagehide', () => { if (call) try { call.sendAppMessage({ event: 'force-end' }, '*'); } catch (e) {} });
 document.addEventListener('click', e => { if (call && e.target && e.target.id === 'cancelIntake') teardown(); }, true);
 
-window.WLB = { chooser };
+window.WLB = { chooser, nextStep, afterRender };
 })();

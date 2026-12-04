@@ -148,6 +148,11 @@ function editor(w) {
     <div class="wb-foot"><button class="btn" type="button" data-wb="close">Save workout</button><button class="btn ghost" type="button" data-wb="saveastpl">Save as template</button><button class="btn ghost" type="button" data-wb="dupwk">Duplicate workout</button><span class="soft small">${tpl ? 'Editing a template never changes copies already given to clients.' : 'Changes save as you make them.'}</span></div></section>`;
 }
 
+/* a program with no assessment behind it, for a coach who wants to start from the intake alone */
+function blankProgram(c) {
+  return { name: 'Program for ' + W().first(c.name), start: W().today(), weeks: 8, phases: [{ n: 'Block 1', w: 'Weeks 1 to 8' }], phase: 0, week: 1, days: [],
+    cardio: { z2: 120, hard: 1, hr: 'zone 2' }, corrective: [], flags: [], recovery: [{ n: 'Mobility', x: '10 minutes of hips and upper back daily' }], protein: null, published: false };
+}
 /* ---------- the client's program: a week of workouts ---------- */
 function dayCard(d, i) {
   const ex = d.items.map(it => it.ex);
@@ -156,7 +161,7 @@ function dayCard(d, i) {
 }
 function programTool(c) {
   const p = c.program, f = esc(first(c.name)), L = D.store(), T = D.templates();
-  if (!c.assess && !p) return `<div class="card"><h3>Program builder</h3><p class="soft" style="margin-top:8px">Load the suggested plan above, or run ${f}'s assessment and draft from those numbers. Then you shape it here. You can build workouts in Workout templates any time.</p></div>`;
+  if (!c.assess && !p) return `<div class="card"><h3>Program builder</h3><p class="soft" style="margin:8px 0 14px">Load a block from the suggested plan above and it lands here to edit, then publish it to ${f}. No assessment needed. Run one later and the numbers sharpen the plan.</p><div class="x-cta"><button class="btn ghost" type="button" data-wb="new" data-k="blank">Start blank</button></div></div>`;
   if (!p) return `<div class="card"><h3>Program builder</h3><p class="soft" style="margin:8px 0 14px">${f} has no program yet.</p><div class="x-cta"><button class="btn" type="button" data-wb="new" data-k="auto">Draft one from the assessment</button><button class="btn ghost" type="button" data-wb="new" data-k="blank">Start blank</button></div></div>`;
   const others = W().db.clients.filter(x => x.id !== c.id && x.program && x.program.days.length);
   return `<div class="card pb-top"><div class="pb-toprow"><div class="field" style="margin:0"><label for="pbName">Program name</label><input id="pbName" data-wbf="pname" maxlength="60" value="${esc(p.name)}"></div>
@@ -210,7 +215,7 @@ document.addEventListener('click', e => {
     if (k === 'rmtpl') { if (!arm('t' + t.id, b, 'Tap again to delete')) return; if (ed && ed.kind === 'tpl' && ed.id === t.id) ed = null; D.deleteTemplate(t.id); return R(); }
   }
   /* the client's week */
-  if (k === 'new' && c) { const p = W().buildProgram(c); if (!p) return; p.published = false; if (b.dataset.k === 'blank') p.days = [D.newWorkout('', '', '')]; renumber(p); c.program = p; D.saveLocal(); return R(); }
+  if (k === 'new' && c) { const p = W().buildProgram(c) || (b.dataset.k === 'blank' ? blankProgram(c) : null); if (!p) return; p.published = false; if (b.dataset.k === 'blank') p.days = [D.newWorkout('', '', '')]; renumber(p); c.program = p; D.saveLocal(); return R(); }
   const p = c && c.program;
   if (k === 'rmweek') { const L = D.store(); L.templates = L.templates.filter(t => t.id !== b.dataset.id); D.persist(); return R(); }
   if (k === 'loadweek' && p) {

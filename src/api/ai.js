@@ -1,5 +1,5 @@
 /* Claude on the server: drafts programs from a coach's spoken request, and keeps what the coaches teach it.
-   Needs the ANTHROPIC_API_KEY secret. The model can be changed with the AI_MODEL variable. */
+   Uses the ANTHROPIC_API_KEY secret when set, otherwise Claude through Cloudflare's AI binding. AI_MODEL picks the model. */
 import { json, deny, currentUser, coachOk, body, fail } from './_lib.js';
 const MODEL = env => env.AI_MODEL || 'claude-sonnet-5-5';
 const parse = t => { try { return JSON.parse(t); } catch (e) { return null; } };
@@ -42,13 +42,28 @@ export async function exerciseNames(env, origin) {
   try { const o = await env.MEDIA.get('data/library.json'); const L = o ? await o.json() : {}; const hidden = L.hidden || {}; for (const c of L.custom || []) if (c && (c.name || c.n)) names.unshift(String(c.name || c.n)); names = names.filter(n => !hidden[n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')]); } catch (e) {}
   return [...new Set(names)];
 }
-export async function claude(env, system, user, maxTokens = 8000) {
-  if (!env.ANTHROPIC_API_KEY) throw { status: 503, error: 'Add the ANTHROPIC_API_KEY secret in Cloudflare to turn this on.' };
-  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL(env), max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }) });
-  const j = await r.json().catch(() => null);
-  if (!r.ok) throw { status: 502, error: 'Claude did not answer: ' + ((j && j.error && j.error.message) || r.status) };
-  return (j.content || []).filter(x => x.type === 'text').map(x => x.text).join('');
+/* Claude, two ways. With the ANTHROPIC_API_KEY secret it calls Anthropic directly. Without it, it runs Claude through
+   Cloudflare's own AI binding (billed to the Cloudflare account), so every AI feature works with no extra key.
+   WORKERS_AI_CLAUDE and WORKERS_AI_CLAUDE_FAST pick the Cloudflare models. */
+const CF_MODEL = env => env.WORKERS_AI_CLAUDE || 'anthropic/claude-sonnet-4.6';
+const CF_FAST = env => env.WORKERS_AI_CLAUDE_FAST || 'anthropic/claude-haiku-4.5';
+export const aiReady = env => !!(env.ANTHROPIC_API_KEY || env.AI);
+export async function claude(env, system, user, maxTokens = 8000, fast = false) {
+  if (env.ANTHROPIC_API_KEY) {
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: fast ? (env.AI_FAST_MODEL || 'claude-haiku-5-5') : MODEL(env), max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }) });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) throw { status: 502, error: 'Claude did not answer: ' + ((j && j.error && j.error.message) || r.status) };
+    return (j.content || []).filter(x => x.type === 'text').map(x => x.text).join('');
+  }
+  if (!env.AI) throw { status: 503, error: 'AI is not switched on. Add the AI binding or the ANTHROPIC_API_KEY secret in Cloudflare.' };
+  let j;
+  try { j = await env.AI.run(fast ? CF_FAST(env) : CF_MODEL(env), { max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }); }
+  catch (e) { throw { status: 502, error: 'Claude did not answer: ' + String((e && e.message) || e).slice(0, 200) }; }
+  if (j && Array.isArray(j.content)) return j.content.filter(x => x.type === 'text').map(x => x.text).join('');
+  if (j && typeof j.response === 'string') return j.response;
+  if (j && j.choices && j.choices[0]) return String(j.choices[0].message?.content || '');
+  return typeof j === 'string' ? j : JSON.stringify(j || {});
 }
 const PROGRAM_SYSTEM = `You are the programming assistant for W Legends, a luxury personal training studio in Los Angeles run by Christian Castano and Matt Tralli. Their style: functional movement, core strength, hypertrophy and variety. Equipment: full Technogym gym with barbells, dumbbells, kettlebells, cables, machines, landmine, sleds, rower, SkiErg, Skillrun treadmill.
 A coach speaks a request out loud. Turn it into a program the coach will review and edit. Follow the request exactly where it is specific, and follow the house rules and learned preferences. Respect injuries and health flags.

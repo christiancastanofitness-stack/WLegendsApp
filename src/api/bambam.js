@@ -1,12 +1,12 @@
 /* Bam Bam, the live intake host. LemonSlice renders and voices him in a Daily room; Claude reads the conversation
    and fills in the intake answers as the client talks.
    Needs the LEMONSLICE_API_KEY secret. LEMONSLICE_AGENT_ID picks the avatar, and the Bam Bam agent is the default.
-   Reading the answers uses ANTHROPIC_API_KEY, with AI_FAST_MODEL to pick the model. */
+   Reading the answers uses Claude (see claude() in ai.js): the fast model, through the key or Cloudflare. */
 import { json, body, fail } from './_lib.js';
+import { claude } from './ai.js';
 
 const LS = 'https://lemonslice.com/api';
 const AGENT = 'agent_d874611bef322294';
-const FAST = env => env.AI_FAST_MODEL || 'claude-haiku-5-5';
 const ipOf = request => request.headers.get('cf-connecting-ip') || 'unknown';
 
 /* a small per visitor limit, kept in the shared table, so a stranger can't run up the LemonSlice bill */
@@ -44,11 +44,15 @@ export async function room({ request, env }) {
 const GOALS = ['strength', 'muscle', 'fatloss', 'hybrid', 'health'];
 const CHOICES = {
   goal: GOALS, work: ['Mostly sitting', 'Mixed', 'On my feet'], food: ['Cooks most meals', 'Mix of both', 'Eats out most days'],
-  exp: ['New to training', '1 to 3 years', 'More than 3 years'], days: ['3', '4', '5', '6'], times: ['Early morning', 'Midday', 'Evening']
+  exp: ['New to training', '1 to 3 years', 'More than 3 years'], days: ['3', '4', '5', '6'], times: ['Early morning', 'Midday', 'Evening'],
+  diet: ['none', 'pescatarian', 'vegetarian', 'vegan']
 };
 const AREAS = ['Lower back', 'Neck', 'Shoulder', 'Elbow or wrist', 'Hip', 'Knee', 'Ankle or foot'];
 const NUMS = { sleep: [2, 14], stress: [1, 10], alcohol: [0, 60], water: [0, 30] };
-const TEXTS = ['success', 'event', 'why', 'injNote', 'meds', 'likes'];
+const TEXTS = ['success', 'event', 'why', 'injNote', 'meds', 'likes', 'dislikes'];
+/* the same lists as the nutrition form (js/nutrition.js) */
+const ALLERGENS = { d: 'Dairy', e: 'Eggs', g: 'Gluten', n: 'Tree nuts', p: 'Peanuts', y: 'Soy', f: 'Fish', s: 'Shellfish' };
+const NHEALTH = { ed: 'a history of an eating disorder', preg: 'pregnant or breastfeeding', diab: 'diabetes', kidney: 'kidney disease', glp1: 'taking a GLP-1 medication such as Ozempic, Wegovy, Mounjaro or Zepbound', other: 'another condition that needs a medical diet' };
 const SYSTEM = `You read a live intake conversation between Bam Bam, the W Legends host, and a new client, and pull out the client's answers.
 Only record what the client actually said. Never guess. Leave out any field the client has not answered yet.
 Reply with only JSON, no prose, using any of these keys:
@@ -70,6 +74,10 @@ exp: one of "New to training", "1 to 3 years", "More than 3 years"
 days: one of "3", "4", "5", "6"
 times: one of "Early morning", "Midday", "Evening"
 likes: what they love and hate in training
+diet: one of "none" (no restrictions), "pescatarian", "vegetarian", "vegan"
+allergies: a list of food allergies or intolerances, only from ${Object.entries(ALLERGENS).map(([k, v]) => `"${k}" (${v})`).join(', ')}, or [] if they said none
+dislikes: foods they won't eat, or "" if none
+nhealth: the nutrition health screen, a list from ${Object.entries(NHEALTH).map(([k, v]) => `"${k}" (${v})`).join(', ')}, or [] if they said none of these apply. Leave it out until they have answered that question
 Write text in plain sentences with no dashes. If they corrected an earlier answer, use the latest one.`;
 
 function clean(o) {
@@ -78,6 +86,8 @@ function clean(o) {
   for (const [k, list] of Object.entries(CHOICES)) if (o[k] != null && list.includes(String(o[k]))) out[k] = String(o[k]);
   for (const [k, [lo, hi]] of Object.entries(NUMS)) { const v = Number(o[k]); if (o[k] !== '' && o[k] != null && isFinite(v) && v >= lo && v <= hi) out[k] = String(Math.round(v * 2) / 2); }
   for (const k of TEXTS) if (typeof o[k] === 'string') out[k] = str(o[k]);
+  if (Array.isArray(o.allergies)) out.allergies = [...new Set(o.allergies.map(String).filter(a => a in ALLERGENS))];
+  if (Array.isArray(o.nhealth)) out.nhealth = [...new Set(o.nhealth.map(String).filter(a => a in NHEALTH))];
   if (Array.isArray(o.injuries)) out.injuries = [...new Set(o.injuries.filter(a => AREAS.includes(a)))];
   if (o.parq && typeof o.parq === 'object') { out.parq = {}; for (let i = 0; i < 6; i++) { const v = o.parq[i] ?? o.parq[String(i)]; if (v === 0 || v === 1 || v === true || v === false) out.parq[i] = v ? 1 : 0; } }
   return out;
@@ -85,17 +95,17 @@ function clean(o) {
 
 /** Read the conversation so far and return the answers it holds. */
 export async function extract({ request, env }) {
-  if (!env.ANTHROPIC_API_KEY) return json({ error: 'Reading answers needs the ANTHROPIC_API_KEY secret.' }, 503);
+  if (!env.ANTHROPIC_API_KEY && !env.AI) return json({ error: 'Reading answers needs the ANTHROPIC_API_KEY secret.' }, 503);
   let b; try { b = await body(request, 80000); } catch (e) { return fail(e); }
   if (!(await allowed(env, 'bb-read:' + ipOf(request), 150, 3600e3))) return json({ error: 'Too many requests' }, 429);
   const lines = (Array.isArray(b.transcript) ? b.transcript : []).slice(-160)
     .map(m => `${m && m.who === 'you' ? 'CLIENT' : 'BAM BAM'}: ${String((m && m.text) || '').slice(0, 800)}`).join('\n');
   if (!lines.trim()) return json({ answers: {} });
-  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: FAST(env), max_tokens: 1500, system: SYSTEM, messages: [{ role: 'user', content: `CLIENT FIRST NAME: ${String(b.name || '').slice(0, 60)}\n\nCONVERSATION:\n${lines}` }] }) });
-  const j = await r.json().catch(() => null);
-  if (!r.ok || !j) return json({ error: 'Could not read the answers.' }, 502);
-  const t = (j.content || []).filter(x => x.type === 'text').map(x => x.text).join(''), m = t.match(/\{[\s\S]*\}/);
+  const user = `CLIENT FIRST NAME: ${String(b.name || '').slice(0, 60)}\n\nCONVERSATION:\n${lines}`;
+  let t = '';
+  try { t = await claude(env, SYSTEM, user, 1500, true); }
+  catch (e) { return json({ error: 'Could not read the answers.' }, 502); }
+  const m = t.match(/\{[\s\S]*\}/);
   let o = null; try { o = m && JSON.parse(m[0]); } catch (e) {}
   return json({ answers: clean(o) });
 }
