@@ -104,7 +104,7 @@ export async function extract({ request, env }) {
   const user = `CLIENT FIRST NAME: ${String(b.name || '').slice(0, 60)}\n\nCONVERSATION:\n${lines}`;
   let t = '';
   try { t = await claude(env, SYSTEM, user, 1500, true); }
-  catch (e) { return json({ error: 'Could not read the answers.' }, 502); }
+  catch (e) { return json({ error: 'Could not read the answers.', detail: String((e && e.error) || e).slice(0, 200) }, 502); }
   const m = t.match(/\{[\s\S]*\}/);
   let o = null; try { o = m && JSON.parse(m[0]); } catch (e) {}
   return json({ answers: clean(o) });

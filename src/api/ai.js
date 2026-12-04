@@ -43,7 +43,8 @@ export async function exerciseNames(env, origin) {
   return [...new Set(names)];
 }
 /* Claude, two ways. With the ANTHROPIC_API_KEY secret it calls Anthropic directly. Without it, it runs Claude through
-   Cloudflare's own AI binding (billed to the Cloudflare account), so every AI feature works with no extra key.
+   Cloudflare's AI binding: Claude when the account has AI Gateway credits, otherwise gpt-oss-120b hosted by Cloudflare,
+   so every AI feature works with no extra key.
    WORKERS_AI_CLAUDE and WORKERS_AI_CLAUDE_FAST pick the Cloudflare models. */
 const CF_MODEL = env => env.WORKERS_AI_CLAUDE || 'anthropic/claude-sonnet-4.6';
 const CF_FAST = env => env.WORKERS_AI_CLAUDE_FAST || 'anthropic/claude-haiku-4.5';
@@ -57,13 +58,25 @@ export async function claude(env, system, user, maxTokens = 8000, fast = false) 
     return (j.content || []).filter(x => x.type === 'text').map(x => x.text).join('');
   }
   if (!env.AI) throw { status: 503, error: 'AI is not switched on. Add the AI binding or the ANTHROPIC_API_KEY secret in Cloudflare.' };
-  let j;
-  try { j = await env.AI.run(fast ? CF_FAST(env) : CF_MODEL(env), { max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }); }
-  catch (e) { throw { status: 502, error: 'Claude did not answer: ' + String((e && e.message) || e).slice(0, 200) }; }
-  if (j && Array.isArray(j.content)) return j.content.filter(x => x.type === 'text').map(x => x.text).join('');
-  if (j && typeof j.response === 'string') return j.response;
-  if (j && j.choices && j.choices[0]) return String(j.choices[0].message?.content || '');
-  return typeof j === 'string' ? j : JSON.stringify(j || {});
+  /* Claude on Cloudflare needs prepaid AI Gateway credits. Without them, a model Cloudflare hosts itself takes over. */
+  if (Date.now() > cfClaudeOffUntil) {
+    try { return text(await env.AI.run(fast ? CF_FAST(env) : CF_MODEL(env), { max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }, { gateway: { id: env.AI_GATEWAY || 'default' } })); }
+    catch (e) { cfClaudeOffUntil = Date.now() + 10 * 60e3; }
+  }
+  try { return text(await env.AI.run(env.WORKERS_AI_MODEL || '@cf/openai/gpt-oss-120b', { messages: [{ role: 'system', content: system }, { role: 'user', content: user }], max_tokens: maxTokens })); }
+  catch (e) { throw { status: 502, error: 'The AI did not answer: ' + String((e && e.message) || e).slice(0, 200) }; }
+}
+let cfClaudeOffUntil = 0;
+/* the text out of any of the reply shapes Cloudflare returns: Anthropic messages, chat completions, responses, or plain */
+function text(j) {
+  if (typeof j === 'string') return j;
+  if (!j) return '';
+  if (Array.isArray(j.content)) return j.content.filter(x => x.type === 'text').map(x => x.text).join('');
+  if (j.choices && j.choices[0]) return String((j.choices[0].message && j.choices[0].message.content) || j.choices[0].text || '');
+  if (Array.isArray(j.output)) return j.output.filter(x => x.type === 'message').flatMap(x => x.content || []).map(c => c.text || '').join('');
+  if (typeof j.response === 'string') return j.response;
+  if (j.response && typeof j.response === 'object') return JSON.stringify(j.response);
+  return JSON.stringify(j);
 }
 const PROGRAM_SYSTEM = `You are the programming assistant for W Legends, a luxury personal training studio in Los Angeles run by Christian Castano and Matt Tralli. Their style: functional movement, core strength, hypertrophy and variety. Equipment: full Technogym gym with barbells, dumbbells, kettlebells, cables, machines, landmine, sleds, rower, SkiErg, Skillrun treadmill.
 A coach speaks a request out loud. Turn it into a program the coach will review and edit. Follow the request exactly where it is specific, and follow the house rules and learned preferences. Respect injuries and health flags.
