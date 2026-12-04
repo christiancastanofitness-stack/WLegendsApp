@@ -40,7 +40,7 @@ async function generate(env, origin, c) {
   const P = await getPrefs(env), names = await exerciseNames(env, origin);
   const user = [profile(c), P.rules ? 'HOUSE RULES:\n' + P.rules : '', P.learned.length ? 'LEARNED FROM PAST COACH EDITS (newest last):\n' + P.learned.slice(-40).map(x => '- ' + x.t).join('\n') : '',
     'EXERCISE LIBRARY:\n' + names.join('; ')].filter(Boolean).join('\n\n');
-  const raw = await claude(env, SYSTEM, user, 16000), m = raw.match(/\{[\s\S]*\}/), p = m && parse(m[0]);
+  const raw = (await claude(env, SYSTEM, user, 16000)).replace(/\s*[\u2010-\u2015]\s*/g, m => /\s/.test(m) ? ', ' : ' '), m = raw.match(/\{[\s\S]*\}/), p = m && parse(m[0]);
   if (!p || !Array.isArray(p.blocks) || !p.blocks.length || !p.blocks.every(b => Array.isArray(b.workouts) && b.workouts.length)) throw { error: 'The plan came back garbled. Rebuild to try again.' };
   p.blocks = p.blocks.slice(0, 4).map(b => ({ ...b, workouts: b.workouts.slice(0, 6) }));
   p.made = new Date().toISOString();
