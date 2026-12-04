@@ -9,6 +9,8 @@
   // Accounts, sessions, client records and shared coach data
   "d1_databases": [{ "binding": "DB", "database_name": "wlegends-db", "database_id": "dd8aff34-70eb-4fe3-a12a-300e6a67c0e5" }],
   // These emails get the coach view when they sign up or sign in
+  // Keep variables added in the dashboard when a push redeploys
+  "keep_vars": true,
   "vars": { "COACH_EMAILS": "christiancastanofitness@gmail.com,matthew.tralli5@gmail.com" }
   // COACH_KEY is a secret: set it in the dashboard under Settings, Variables and Secrets
 }
