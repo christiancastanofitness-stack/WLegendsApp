@@ -158,7 +158,7 @@ function briefing(c) {
 }
 function greeting(c) {
   const d = new Date();
-  return `<header class="ig-hello"><p class="ig-hello-d">${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}</p><h1>Welcome back, ${esc(W().first(c.name))}</h1><p class="ig-hello-l">${esc(briefing(c))}</p></header>`;
+  return `<header class="ig-hello"><p class="ig-hello-d">${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}</p><h1>${c.since === W().today() && !(c.workouts || []).length ? 'Welcome' : 'Welcome back'}, ${esc(W().first(c.name))}</h1><p class="ig-hello-l">${esc(briefing(c))}</p></header>`;
 }
 
 /* ---------- photos: free to use under the Pexels license, served from Pexels. Each recipe has its own dish. ---------- */

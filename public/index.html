@@ -334,7 +334,7 @@ window.WL = { get db() { return db; }, get user() { return user; }, get current(
   go(k) { const r = (window.WLX || {}).route; tab = r ? r(k) : k; renderTabs(tabList); render(); window.scrollTo(0, 0); },
   pickClient(id) { coachClient = id; parsed = null; render(); }, buildProgram,
   /* the intake, for js/bambam.js */
-  get iq() { return iq; }, intakeStep(n) { istep = n; renderIntake(); window.scrollTo(0, 0); }, GOALS, PARQ, AREAS, onServer: () => SERVER };
+  get iq() { return iq; }, intakeStep(n) { istep = n; renderIntake(); window.scrollTo(0, 0); }, createProfile, GOALS, PARQ, AREAS, onServer: () => SERVER };
 
 /* ---------- sign in ---------- */
 const creds = [['Jordan Reyes, client', 'jordan@thewlegends.demo'], ['Maya Chen, client', 'maya@thewlegends.demo'], ['Christian, coach view', COACH.email]];
@@ -386,19 +386,39 @@ function render() {
 
 /* ---------- intake questionnaire ---------- */
 let iq = {}, istep = 0;
-const ISTEPS = ['About you', 'Your goals', 'Health screen', 'Lifestyle', 'Training', 'Your account'];
+const ISTEPS = ['About you', 'Your goals', 'Health screen', 'Lifestyle', 'Training', 'Last step'];
 $('#startIntake').addEventListener('click', () => { iq = { parq: [0,0,0,0,0,0], injuries: [], consent: {} }; istep = 0; show('intakeWrap'); renderIntake(); window.scrollTo(0, 0); });
 $('#cancelIntake').addEventListener('click', () => { if (istep > 0) { istep--; renderIntake(); } else show('login'); window.scrollTo(0, 0); });
 const inp = (id, l, type = 'text', ex = '') => `<div class="field"><label for="${id}">${l}</label><input id="${id}" name="${id}" type="${type}" value="${esc(iq[id] ?? '')}" ${ex}></div>`;
 const NQ = () => (window.WLX && window.WLX.NQ) || { ALLERGENS: [], HEALTH: [] };
 const radios = (name, opts) => `<div class="opts">${opts.map(([v, l]) => `<label class="opt"><input type="radio" name="${name}" value="${esc(v)}" ${String(iq[name]) === String(v) ? 'checked' : ''} required>${esc(l)}</label>`).join('')}</div>`;
+/** Makes the client's account and profile from the intake and takes them into the app. Used by the form's last step and by Bam Bam. */
+function createProfile(btn) {
+  btn = btn || { disabled: false };
+    const { name, email, pass, checked, ...rest } = iq;
+    if (SERVER) {
+      btn.disabled = true;
+      return api('signup', { method: 'POST', body: JSON.stringify({ name, email, password: pass }) }).then(async r => {
+        const j = await r.json().catch(() => ({})); if (!r.ok) { btn.disabled = false; toast(j.error || 'Could not create your profile. Try again.'); return false; }
+        load({ me: j.me, client: null, shared: {} });
+        db.clients.push(newClient({ id: me.id, name, email: email.toLowerCase(), since: today(), trainer: COACH.name, intake: { ...rest, days: +rest.days, done: today() }, assess: null, program: null, metrics: [], prs: [], workouts: [], notes: [], sessions: [], photos: [] }));
+        save(); toast('Welcome, Legend'); enterAs();
+        api('state').then(r => r.ok && r.json()).then(st => { if (st && st.shared) { Object.assign(db, st.shared); SHARED.forEach(k => { sentS[k] = JSON.stringify(db[k] ?? null); }); render(); } }).catch(() => {}); return true;
+      }).catch(() => { btn.disabled = false; toast('Could not reach the server. Try again.'); return false; });
+    }
+    const id = 'c' + Date.now();
+    db.clients.push(newClient({ id, name, email: email.toLowerCase(), pass, since: today(), trainer: COACH.name, intake: { ...rest, days: +rest.days, done: today() }, assess: null, program: null, metrics: [], prs: [], workouts: [], notes: [], sessions: [], photos: [] }));
+    save(); user = { coach: false, id }; tab = 'train'; toast('Welcome, Legend'); enter(); return Promise.resolve(true);
+}
 /** A new client record, with the nutrition plan built from the intake when the answers allow it. */
 function newClient(c) { try { if (window.WLX && window.WLX.autoNutri) window.WLX.autoNutri(c); } catch (e) {} return c; }
 function renderIntake() {
   $('#intakeWrap').classList.remove('bb-on');
   if (istep === 1 && !iq.mode && window.WLB && window.WLB.chooser()) { $('#cancelIntake').textContent = 'Back'; return; }
   const s = istep, body = [
-    () => `<div class="row2">${inp('name', 'Full name', 'text', 'required autocomplete="name"')}${inp('email', 'Email', 'email', 'required autocomplete="email"')}</div><div class="row2">${inp('age', 'Age', 'number', 'required min="16" max="100"')}${inp('height', 'Height', 'text', 'required placeholder="5 ft 10 in"')}</div><div class="row2">${inp('weight', 'Weight, lb', 'number', 'required step="0.1" min="70" max="600"')}</div><fieldset><legend>Sex, for body composition estimates</legend>${radios('sex', [['Female','Female'],['Male','Male'],['Prefer not to say','Prefer not to say']])}</fieldset>`,
+    () => `<div class="row2">${inp('name', 'Full name', 'text', 'required autocomplete="name"')}${inp('email', 'Email', 'email', 'required autocomplete="email"')}</div><div class="row2">${inp('age', 'Age', 'number', 'required min="16" max="100"')}${inp('height', 'Height', 'text', 'required placeholder="5 ft 10 in"')}</div><div class="row2">${inp('weight', 'Weight, lb', 'number', 'required step="0.1" min="70" max="600"')}</div><fieldset><legend>Sex, for body composition estimates</legend>${radios('sex', [['Female','Female'],['Male','Male'],['Prefer not to say','Prefer not to say']])}</fieldset>
+      ${inp('pass', 'Create a password', 'password', 'required minlength="6" autocomplete="new-password"')}
+      <label class="opt" style="margin-top:6px"><input type="checkbox" name="c_data" ${iq.consent.data ? 'checked' : ''} required>W Legends coaches can store and see my answers and results to coach me. Required.</label>`,
     () => `<fieldset><legend>Your main goal</legend>${radios('goal', GOALS)}</fieldset><div class="field"><label for="success">What does success look like in 12 weeks?</label><textarea id="success" name="success" required>${esc(iq.success || '')}</textarea></div>${inp('event', 'Training for an event? Name and date', 'text', 'placeholder="Optional"')}<div class="field"><label for="why">Why now?</label><textarea id="why" name="why">${esc(iq.why || '')}</textarea></div>`,
     () => `<p class="soft small" style="margin-bottom:8px">Answer honestly. A yes doesn't stop you training with us. It means we check in with your doctor first.</p>${PARQ.map((t, i) => `<div class="yn"><span>${t}</span><div class="chips"><label class="opt"><input type="radio" name="pq${i}" value="0" ${!iq.parq[i] ? 'checked' : ''}>No</label><label class="opt"><input type="radio" name="pq${i}" value="1" ${iq.parq[i] ? 'checked' : ''}>Yes</label></div></div>`).join('')}
       <fieldset style="margin-top:22px"><legend>Any current pain or past injuries?</legend><div class="opts">${AREAS.map(a => `<label class="opt"><input type="checkbox" name="inj" value="${a}" ${iq.injuries.includes(a) ? 'checked' : ''}>${a}</label>`).join('')}</div></fieldset>
@@ -416,9 +436,7 @@ function renderIntake() {
       <fieldset><legend>Days a week you can train</legend>${radios('days', [[3,'3 days'],[4,'4 days'],[5,'5 days'],[6,'6 days']])}</fieldset>
       <fieldset><legend>Best time to train</legend>${radios('times', [['Early morning','Early morning'],['Midday','Midday'],['Evening','Evening']])}</fieldset>
       <div class="field"><label for="likes">What you love and what you hate in training</label><textarea id="likes" name="likes">${esc(iq.likes || '')}</textarea></div>`,
-    () => `${inp('pass', 'Create a password', 'password', 'required minlength="6" autocomplete="new-password"')}
-      <fieldset><legend>Your consent</legend><div class="opts" style="grid-template-columns:minmax(0,1fr)">
-      <label class="opt"><input type="checkbox" name="c_data" ${iq.consent.data ? 'checked' : ''} required>W Legends coaches can store and see my answers and results to coach me. Required.</label>
+    () => `<fieldset><legend>Optional</legend><div class="opts" style="grid-template-columns:minmax(0,1fr)">
       <label class="opt"><input type="checkbox" name="c_voice" ${iq.consent.voice ? 'checked' : ''}>My coach can record session audio so AI can write my training log. Audio is deleted after the summary.</label>
       <label class="opt"><input type="checkbox" name="c_photos" ${iq.consent.photos ? 'checked' : ''}>I want to keep private progress photos in my profile.</label></div></fieldset>
       <p class="small soft">${SERVER ? 'Your answers save to your private W Legends profile. Only you and your coaches see them.' : 'In this prototype nothing leaves your browser.'}</p>`
@@ -434,6 +452,7 @@ $('#intake').addEventListener('submit', e => {
   for (const [k, v] of fdta.entries()) if (!/^pq\d|^inj$|^c_|^nh$|^al$/.test(k)) iq[k] = v;
   if (istep === 2) { iq.parq = PARQ.map((_, i) => +fdta.get('pq' + i)); iq.injuries = fdta.getAll('inj'); iq.nhealth = fdta.getAll('nh'); iq.nscreen = 1; }
   if (istep === 3) iq.allergies = fdta.getAll('al');
+  if (istep === 0) iq.consent = { ...iq.consent, data: fdta.get('c_data') ? 1 : 0 };
   if (istep === 0 && SERVER) {
     if (iq.checked !== iq.email.toLowerCase()) {
       api('check-email', { method: 'POST', body: JSON.stringify({ email: iq.email }) }).then(r => r.json()).then(j => {
@@ -446,22 +465,8 @@ $('#intake').addEventListener('submit', e => {
     }
   } else if (istep === 0 && (db.clients.some(c => c.email.toLowerCase() === iq.email.toLowerCase()) || iq.email.toLowerCase() === COACH.email)) { toast('That email already has a profile'); return; }
   if (istep === 5) {
-    iq.consent = { data: fdta.get('c_data') ? 1 : 0, voice: fdta.get('c_voice') ? 1 : 0, photos: fdta.get('c_photos') ? 1 : 0 };
-    const { name, email, pass, checked, ...rest } = iq;
-    if (SERVER) {
-      const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
-      api('signup', { method: 'POST', body: JSON.stringify({ name, email, password: pass }) }).then(async r => {
-        const j = await r.json().catch(() => ({})); if (!r.ok) { btn.disabled = false; return toast(j.error || 'Could not create your profile. Try again.'); }
-        load({ me: j.me, client: null, shared: {} });
-        db.clients.push(newClient({ id: me.id, name, email: email.toLowerCase(), since: today(), trainer: COACH.name, intake: { ...rest, days: +rest.days, done: today() }, assess: null, program: null, metrics: [], prs: [], workouts: [], notes: [], sessions: [], photos: [] }));
-        save(); toast('Profile created'); enterAs();
-        api('state').then(r => r.ok && r.json()).then(st => { if (st && st.shared) { Object.assign(db, st.shared); SHARED.forEach(k => { sentS[k] = JSON.stringify(db[k] ?? null); }); render(); } }).catch(() => {});
-      }).catch(() => { btn.disabled = false; toast('Could not reach the server. Try again.'); });
-      return;
-    }
-    const id = 'c' + Date.now();
-    db.clients.push(newClient({ id, name, email: email.toLowerCase(), pass, since: today(), trainer: COACH.name, intake: { ...rest, days: +rest.days, done: today() }, assess: null, program: null, metrics: [], prs: [], workouts: [], notes: [], sessions: [], photos: [] }));
-    save(); user = { coach: false, id }; tab = 'train'; toast('Profile created'); return enter();
+    iq.consent = { ...iq.consent, voice: fdta.get('c_voice') ? 1 : 0, photos: fdta.get('c_photos') ? 1 : 0 };
+    return createProfile(f.querySelector('button[type=submit]'));
   }
   istep = window.WLB && window.WLB.nextStep ? window.WLB.nextStep(istep) : istep + 1; renderIntake(); window.scrollTo(0, 0);
 });

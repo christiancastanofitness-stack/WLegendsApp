@@ -117,10 +117,10 @@ function chooser() {
   $id('intake').innerHTML = `<div class="bb-pick">
     <div class="bb-hero"><img src="media/bambam-wave.webp" alt="Bam Bam waving"><p class="bb-bubble"><small>Bam Bam</small>Nice to meet you, ${esc(f)}. Want to talk it through with me live, or fill it out on your own?</p></div>
     <div class="bb-modes">
-      <button class="bb-mode main" type="button" id="bbLive">${MIC}<b>Start your live consultation with Bam Bam<span class="bb-live-tag">Live</span></b><span>A real video conversation. He asks, you talk, and that's your intake done. No form after. About 5 minutes.</span></button>
+      <button class="bb-mode main" type="button" id="bbLive">${MIC}<b>Start your live consultation with Bam Bam<span class="bb-live-tag">Live</span></b><span>A real video conversation. He asks, you talk, and you go straight into the app. Nothing to type. About 3 minutes.</span></button>
       <button class="bb-mode" type="button" id="bbForm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><b>Fill it out on your own</b><span>The same questions as a quick form. Type at your own pace.</span></button>
     </div>
-    <p class="small soft">Live, you only set a password at the end. You can see and change anything Bam Bam logged. The live consultation uses your microphone.</p></div>`;
+    <p class="small soft">Your coach can see everything Bam Bam logged. The live consultation uses your microphone.</p></div>`;
   $id('bbLive').addEventListener('click', start);
   $id('bbForm').addEventListener('click', () => { W().iq.mode = 'form'; W().intakeStep(1); });
   return true;
@@ -279,7 +279,8 @@ async function finish(read1, msg) {
   const iq = W().iq; iq.mode = 'live'; iq.consultation = chat.slice(); iq.lemonsliceSession = session || '';
   for (const k of OPTIONAL) if (iq[k] == null) iq[k] = '';
   const miss = missing();
-  if (!miss.length) { W().toast(msg || 'Bam Bam got everything. Set your password and you\'re in.'); return W().intakeStep(5); }
+  /* every answer in: the account was set up on the first step, so make the profile and go straight in */
+  if (!miss.length) { iq.consent = { ...iq.consent, voice: 0, photos: 0 }; return W().createProfile().then(ok => { if (!ok) W().intakeStep(5); }); }
   W().toast(msg || (miss.length === 1 ? 'Bam Bam missed one answer. Fill it in and you\'re done.' : `Bam Bam missed ${miss.length} answers. Fill them in and you're done.`));
   W().intakeStep(STEP[miss[0][1]]);
 }
