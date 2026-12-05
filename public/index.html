@@ -370,6 +370,7 @@ function enter() {
     renderTabs(ig ? WLS.TABS : [['train','Train'],['nutrition','Nutrition'],['progress','Progress'],...((window.WLX || {}).tabs || [])]);
   }
   document.body.classList.toggle('ig', !!(window.WLS && WLS.on()) && !(user.coach && !previewing));
+  if (document.body.classList.contains('ig') && current) WLS.welcome(current);
   render(); window.scrollTo(0, 0);
 }
 let tabList = [];
