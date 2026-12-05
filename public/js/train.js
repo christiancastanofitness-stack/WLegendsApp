@@ -199,7 +199,7 @@ function nextCard(c) {
 function todaySec(c) {
   X.ensure(c);
   const K = X.cards, p = c.program && c.program.published ? c.program : null, note = W().byDate(c.notes)[0];
-  if (!c.assess) return `<div class="grid g2"><div class="card"><p class="soft small">Next step</p><h2 style="margin:8px 0 12px">Your assessment</h2><p>Your intake is in. Your coach takes you through three tests at the studio, about an hour in total.</p>
+  if (!c.assess && !p) return `<div class="grid g2"><div class="card"><p class="soft small">Next step</p><h2 style="margin:8px 0 12px">Your assessment</h2><p>Your intake is in. Your coach takes you through three tests at the studio, about an hour in total.</p>
     <div class="list" style="margin-top:16px"><div><strong>Technogym Checkup</strong><p class="soft small">Weight, body fat and lean mass</p></div><div><strong>Movement screen</strong><p class="soft small">Seven mobility and stability tests</p></div><div><strong>VO2 max test</strong><p class="soft small">Your engine, measured on the Technogym Skillrun</p></div></div>
     <div class="x-cta" style="margin-top:16px">${X.bookBtn('assessment', 'Book your assessment')}</div></div><div class="grid" style="align-content:start">${K.coach(c)}${K.homework(c)}</div></div>`;
   const s = live(c);
@@ -210,7 +210,7 @@ function todaySec(c) {
     <div class="grid" style="align-content:start">${K.checkin(c)}${K.habits(c)}${K.homework(c)}</div></div>`;
 }
 function view(c) {
-  const secs = c.assess ? SECS : SECS.filter(s => s[0] !== 'program'); if (!secs.some(s => s[0] === tsec)) tsec = 'today';
+  const secs = c.assess || (c.program && c.program.published) ? SECS : SECS.filter(s => s[0] !== 'program'); if (!secs.some(s => s[0] === tsec)) tsec = 'today';
   const body = tsec === 'program' ? h2(W().views.program(c)) : tsec === 'sessions' ? X.cards.booking(c) + h2(W().views.sessions(c)) : tsec === 'library' ? h2(X.views.library(c)) : todaySec(c);
   return `<div class="head"><div><p class="soft">${W().DAY[new Date().getDay()]}, ${W().fd(W().today())}</p><h1>${esc(W().first(c.name))}, keep showing up</h1></div><div class="chips" role="group" aria-label="Train sections">${secs.map(([k, l]) => `<button class="chip" type="button" data-tr="sec" data-k="${k}" aria-pressed="${k === tsec}">${l}</button>`).join('')}</div></div>${body}`;
 }

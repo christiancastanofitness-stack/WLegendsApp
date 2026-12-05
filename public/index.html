@@ -113,6 +113,7 @@ fieldset{border:0;padding:0;margin:0 0 18px}legend{font-size:13px;color:var(--so
 @media(prefers-reduced-motion:reduce){.toast{transition:none}.mic.live .dot{animation:none}}
 </style>
 <link rel="stylesheet" href="css/extras.css">
+<link rel="stylesheet" href="css/shell.css">
 <script src="js/extras.js"></script>
 <script src="js/wearables.js"></script>
 <script src="js/events.js"></script>
@@ -123,6 +124,7 @@ fieldset{border:0;padding:0;margin:0 0 18px}legend{font-size:13px;color:var(--so
 <script src="js/exercise-data.js"></script>
 <script src="js/exercise-library.js"></script>
 <script src="js/builder.js"></script>
+<script src="js/shell.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/plan.js"></script>
 <script src="js/bambam.js"></script>
@@ -362,20 +364,24 @@ function enter() {
   else {
     current = db.clients.find(c => c.id === (previewing ? coachClient : user.id));
     $('#whoName').textContent = current.name;
-    renderTabs([['train','Train'],['nutrition','Nutrition'],['progress','Progress'],...((window.WLX || {}).tabs || [])]);
+    const ig = !!(window.WLS && WLS.on()); /* the Instagram style shell, a preview: see js/shell.js */
     if (tab === 'coach') tab = 'train';
+    if (ig && tab === 'train') tab = 'home';
+    renderTabs(ig ? WLS.TABS : [['train','Train'],['nutrition','Nutrition'],['progress','Progress'],...((window.WLX || {}).tabs || [])]);
   }
+  document.body.classList.toggle('ig', !!(window.WLS && WLS.on()) && !(user.coach && !previewing));
   render(); window.scrollTo(0, 0);
 }
 let tabList = [];
-function renderTabs(list) { tabList = list; $('#tabs').innerHTML = list.map(([k, n, s]) => `<button class="tab" role="tab" data-k="${k}" aria-selected="${k === tab}"${s ? ` aria-label="${n}"` : ''}><span class="tl">${n}</span>${s ? `<span class="ts" aria-hidden="true">${s}</span>` : ''}</button>`).join(''); $('#tabs').hidden = !list.length; }
+function renderTabs(list) { tabList = list; $('#tabs').innerHTML = list.map(([k, n, s]) => `<button class="tab" role="tab" data-k="${k}" aria-selected="${k === tab}"${s ? ` aria-label="${n}"` : ''}><span class="tl">${n}</span>${s ? `<span class="ts" aria-hidden="true">${s}</span>` : ''}</button>`).join(''); $('#tabs').hidden = !list.length; if (window.WLS) WLS.paintTabs(list, tab); }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; renderTabs(tabList); render(); });
 function render() {
-  const X = window.WLX || {}, V = { overview, program: programView, body, strength, training, photos, 'coach-notes': notesView, sessions: sessionsView, ...(X.views || {}) };
+  const X = window.WLX || {}, V = { overview, program: programView, body, strength, training, photos, 'coach-notes': notesView, sessions: sessionsView, ...(X.views || {}), ...(document.body.classList.contains('ig') ? WLS.views : {}) };
   $('#view').innerHTML = tab === 'coach' ? coachView() : (V[tab] || overview)(current);
   if (tab === 'overview' || tab === 'body' || tab === 'progress') chart();
   if (tab === 'coach' && tool === 'live') wireMic();
   if (X.after) X.after(tab, tab === 'coach' ? null : current);
+  if (window.WLS) WLS.wire(tab, tab === 'coach' ? null : current);
 }
 
 /* ---------- intake questionnaire ---------- */
