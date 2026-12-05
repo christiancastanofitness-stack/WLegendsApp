@@ -16,7 +16,7 @@ const ICON = {
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
   messages: '<path d="M21 3L3 10l7 3 3 7zM10 13l5-5"/>',
   profile: '<circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c1.2-4.4 4.4-6.5 8.5-6.5s7.3 2.1 8.5 6.5z"/>',
-  save: '<path d="M6 3h12v18l-6-5-6 5z"/>', play: '<path d="M7 4l13 8-13 8z"/>', ask: '<path d="M20.5 11.5a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1.4-4.6A8.5 8.5 0 1 1 20.5 11.5z"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>'
+  save: '<path d="M6 3h12v18l-6-5-6 5z"/>', play: '<path d="M7 4l13 8-13 8z"/>', ask: '<path d="M20.5 11.5a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1.4-4.6A8.5 8.5 0 1 1 20.5 11.5z"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', check: '<path d="M4 12l5 5L20 6"/>'
 };
 const svg = (k, fill, size = 26) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 /* which shell tab lights up for each screen of the app */
@@ -38,42 +38,11 @@ const CUE = { squat: 'Brace, sit between your heels and stand up tall.', hinge: 
 const rxOf = (c, x) => rxIn(c, x.name) || RX[x.pattern] || '3 x 10';
 const capOf = x => { const t = (x.cues || '').trim(); if (t) { const s = t.split(/(?<=[.?])\s+|\n+/).filter(Boolean).slice(0, 2).join(' '); return s.length > 180 ? s.slice(0, 177) + '...' : s; } return CUE[x.pattern] || ''; };
 const tagOf = x => [D().MUSCLES[x.muscle], D().GEAR[x.equipment]].filter(Boolean).join(' · ');
-let seed = new Date().getDate(), shown = 8;
-function feedList(c) {
-  const all = D().exercises().filter(x => x.videoUrl && x.videoUrl.startsWith('/')), s = saved(c);
-  let h = seed; const rnd = () => (h = (h * 9301 + 49297) % 233280) / 233280;
-  const mix = all.map(x => [rnd() - (rxIn(c, x.name) ? .35 : 0), x]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
-  return onlySaved ? mix.filter(x => s[x.id]) : mix;
-}
-let onlySaved = false, openId = null, q = '', fg = 'muscle', filt = { muscle: '', equipment: '', pattern: '' };
+let openId = null, q = '', fg = 'muscle', filt = { muscle: '', equipment: '', pattern: '' };
 
 /* ---------- pieces ---------- */
 const vid = (x, cls = '') => `<video class="${cls}" data-v data-src="${esc(x.videoUrl)}" ${x.thumbUrl ? `poster="${esc(x.thumbUrl)}"` : ''} muted loop playsinline preload="none"></video>`;
 const saveBtn = (c, id, name) => { const s = !!saved(c)[id]; return `<button class="ig-ic" type="button" data-ig="save" data-id="${esc(id)}" aria-pressed="${s}" aria-label="${s ? 'Remove' : 'Save'} ${esc(name)}">${svg('save', s)}</button>`; };
-function post(c, x) {
-  return `<article class="ig-post" data-id="${esc(x.id)}">
-    <button class="ig-media" type="button" data-ig="tap" data-id="${esc(x.id)}" aria-label="Open ${esc(x.name)}">${vid(x)}
-      <span class="ig-cap"><span class="disp">${esc(x.name)}</span><span class="ig-rx">${esc(rxOf(c, x))}</span></span></button>
-    <div class="ig-row"><button class="ig-ic" type="button" data-ig="open" data-id="${esc(x.id)}" aria-label="Open ${esc(x.name)}">${svg('play')}</button><button class="ig-ic" type="button" data-ig="ask" data-id="${esc(x.id)}" aria-label="Ask your coach about ${esc(x.name)}">${svg('ask')}</button><span class="ig-tag">${esc(tagOf(x))}</span>${saveBtn(c, x.id, x.name)}</div>
-    <p class="ig-text"><strong>${esc(W().first(c.trainer || W().COACH.name))}</strong> ${esc(capOf(x))}</p></article>`;
-}
-function todayCard(c) {
-  const p = prog(c);
-  if (!p) return `<article class="ig-post ig-today"><div class="ig-none"><p class="soft small">Today</p><h2>Your program is on the way</h2><p>${c.intake && c.intake.pendingReview ? 'Your coach is reviewing your answers first.' : 'Your coach is building your program.'} Explore the exercise feed while you wait.</p></div></article>`;
-  const i = todayIx(c), day = p.days[i], first = (day.items || []).map(it => D().byName(it.ex)).find(x => x && x.videoUrl);
-  return `<article class="ig-post ig-today">
-    <button class="ig-media" type="button" data-ig="start" data-i="${i}" aria-label="Start ${esc(day.t)}">${first ? vid(first) : ''}
-      <span class="ig-pill">Today's workout</span><span class="ig-cap"><span class="disp">${esc(day.t)}</span><span class="ig-rx">${(day.items || []).length} exercises · ${esc(day.n || '')}</span></span></button>
-    <ol class="ig-list">${(day.items || []).map(it => `<li><span>${esc(it.ex)}</span><span class="soft">${esc(it.rx || '')}</span></li>`).join('')}</ol>
-    <div class="ig-pad"><button class="btn" type="button" data-ig="start" data-i="${i}" style="width:100%">Start workout</button></div></article>`;
-}
-function homeView(c) {
-  const list = feedList(c), n = Object.keys(saved(c)).length;
-  return `<div class="ig-feed" id="igFeed"><div class="ig-pull" id="igPull" aria-hidden="true">Pull to refresh</div>
-    ${onlySaved ? '' : greeting(c) + todayCard(c)}<div class="ig-top"><h2 class="disp">${onlySaved ? 'Saved' : 'For you'}</h2><button class="chip" type="button" data-ig="saved" aria-pressed="${onlySaved}">Saved ${n}</button></div>
-    ${list.slice(0, shown).map(x => post(c, x)).join('') || `<p class="empty ig-pad">${onlySaved ? 'Nothing saved yet. Tap the bookmark or double tap any exercise.' : 'Exercise videos show here as your coach adds them.'}</p>`}
-    ${list.length > shown ? '<div id="igMore" class="ig-more soft small">Loading more</div>' : list.length ? '<p class="ig-more soft small">You are all caught up.</p>' : ''}</div>${sheet(c)}`;
-}
 function sheet(c) {
   const x = openId && D().exercise(openId); if (!x) return '';
   return `<div class="ig-sheet" role="dialog" aria-modal="true" aria-label="${esc(x.name)}"><div class="ig-sheet-in">
@@ -126,11 +95,12 @@ function wire(tab, c) {
   if (io) io.disconnect(); if (moreIO) moreIO.disconnect();
   const view = $id('view'); if (!view) return;
   document.body.classList.toggle('ig-full', on() && !!c && tab === 'workouts' && !!prog(c));
+  document.body.classList.toggle('ig-lock', on() && !!pane && tab === 'home');
+  if (tab !== 'home' && pane) { pane = null; recipe = null; }
   const vids = view.querySelectorAll('video[data-v]'); if (!vids.length) return;
   /* clips load and play only while on screen */
-  io = new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting && !(openId && !v.classList.contains('ig-now'))) { if (!v.src) v.src = v.dataset.src; v.muted = true; v.play().catch(() => {}); } else v.pause(); }), { threshold: .55 });
+  io = new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting && (openId ? v.classList.contains('ig-now') : !pane || v.closest('#igPane'))) { if (!v.src) v.src = v.dataset.src; v.muted = true; v.play().catch(() => {}); } else v.pause(); }), { threshold: .55 });
   vids.forEach(v => io.observe(v));
-  const more = $id('igMore'); if (more) { moreIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { shown += 8; const y = scrollY; W().render(); scrollTo(0, y); } }, { rootMargin: '600px' }); moreIO.observe(more); }
   const th = $id('igThread'); if (th) th.scrollTop = th.scrollHeight;
 }
 const rerender = () => { const y = scrollY; W().render(); scrollTo(0, y); };
@@ -143,13 +113,17 @@ document.addEventListener('click', e => {
     if (lastTap && lastTap.id === id && now - lastTap.t < 300) { clearTimeout(tapT); lastTap = null; toggleSave(c, id, true); const m = b; rerender(); const again = document.querySelector(`.ig-post[data-id="${CSS.escape(id)}"] .ig-media`); if (again) { again.insertAdjacentHTML('beforeend', `<span class="ig-pop">${svg('save', true, 96)}</span>`); setTimeout(() => { const p = again.querySelector('.ig-pop'); if (p) p.remove(); }, 800); } return; }
     lastTap = { id, t: now }; clearTimeout(tapT); tapT = setTimeout(() => { lastTap = null; openId = id; rerender(); }, 300); return;
   }
+  if (k === 'panel') return openPane(b.dataset.k);
+  if (k === 'back') return history.state && history.state.igPane ? history.back() : closePane();
+  if (k === 'recipe') { recipe = id; return rerender(); }
+  if (k === 'unrecipe') { recipe = null; return rerender(); }
+  if (k === 'mob') { const t = W().today(); if (!c.mob || c.mob.d !== t) c.mob = { d: t, done: [] }; const n = b.dataset.n, i = c.mob.done.indexOf(n); if (i < 0) c.mob.done.push(n); else c.mob.done.splice(i, 1); W().save(); return rerender(); }
   if (k === 'open') { openId = id; return rerender(); }
   if (k === 'close') { openId = null; return rerender(); }
   if (k === 'save') { toggleSave(c, id); return rerender(); }
-  if (k === 'saved') { onlySaved = !onlySaved; shown = 8; W().render(); return scrollTo(0, 0); }
-  if (k === 'ask') { const x = D().exercise(id); openId = null; draft = x ? `About ${x.name}: ` : ''; W().go('messages'); const i = $id('igMsg'); if (i) { i.focus(); i.setSelectionRange(draft.length, draft.length); } return; }
-  if (k === 'start') { openId = null; W().go('overview'); const s = document.querySelector(`[data-tr="pick"][data-i="${b.dataset.i}"]`); if (s && s.getAttribute('aria-pressed') !== 'true') s.click(); return; }
-  if (k === 'go') { openId = null; return W().go(b.dataset.k); }
+  if (k === 'ask') { const x = D().exercise(id); openId = null; pane = null; draft = x ? `About ${x.name}: ` : ''; W().go('messages'); const i = $id('igMsg'); if (i) { i.focus(); i.setSelectionRange(draft.length, draft.length); } return; }
+  if (k === 'start') { openId = null; pane = null; W().go('overview'); const s = document.querySelector(`[data-tr="pick"][data-i="${b.dataset.i}"]`); if (s && s.getAttribute('aria-pressed') !== 'true') s.click(); return; }
+  if (k === 'go') { openId = null; pane = null; recipe = null; return W().go(b.dataset.k); }
   if (k === 'fg') { fg = b.dataset.k; return rerender(); }
   if (k === 'f') { filt[fg] = filt[fg] === b.dataset.k ? '' : b.dataset.k; return rerender(); }
 });
@@ -158,17 +132,26 @@ document.addEventListener('submit', e => {
   const f = e.target.closest('[data-ig-form]'); if (!f || !on()) return; e.preventDefault();
   const c = W().current, t = draft.trim(); if (!c || !t) return; X().ensure(c); c.msgs.push({ d: W().today(), x: t }); draft = ''; W().save(); W().render(); W().toast('Sent to your coach');
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && openId && on()) { openId = null; rerender(); } });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape' || !on()) return; if (openId) { openId = null; rerender(); } else if (recipe) { recipe = null; rerender(); } else if (pane) closePane(); });
+/* opening a screen adds a history entry, so the phone's back gesture closes it like on Instagram */
+function openPane(k) { pane = k; recipe = null; openId = null; try { history.pushState({ igPane: k }, ''); } catch (e) {} W().render(); const p = $id('igPane'); if (p) p.scrollTop = 0; }
+function closePane() { if (!pane) return; const box = $id('igPane'); pane = null; recipe = null; if (box) { box.classList.add('out'); setTimeout(() => W().render(), 220); } else W().render(); }
+addEventListener('popstate', () => { if (on() && pane) closePane(); });
+/* swipe a home card to the left to open it; swipe a screen to the right to go back */
+let sx = null, sy = 0, sk = null, inPane = false;
+addEventListener('touchstart', e => { if (!on()) return; const t = e.touches[0], card = e.target.closest('[data-swipe]'); inPane = !!e.target.closest('#igPane'); sk = card ? card.dataset.swipe : null; sx = (sk || inPane) && !e.target.closest('.ig-sheet') ? t.clientX : null; sy = t.clientY; }, { passive: true });
+addEventListener('touchend', e => { if (sx == null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = Math.abs(t.clientY - sy); sx = null; if (dy > 60) return;
+  if (inPane && dx > 90) { history.state && history.state.igPane ? history.back() : closePane(); } else if (!inPane && sk && dx < -70) openPane(sk); }, { passive: true });
 /* pull to refresh on the feed */
 let py = null, pulled = 0;
-addEventListener('touchstart', e => { py = on() && $id('igFeed') && scrollY <= 0 && !openId ? e.touches[0].clientY : null; pulled = 0; }, { passive: true });
+addEventListener('touchstart', e => { py = on() && $id('igFeed') && scrollY <= 0 && !openId && !pane ? e.touches[0].clientY : null; pulled = 0; }, { passive: true });
 addEventListener('touchmove', e => { if (py == null) return; pulled = Math.max(0, e.touches[0].clientY - py); const p = $id('igPull'); if (p) { p.style.height = Math.min(64, pulled / 2) + 'px'; p.textContent = pulled > 120 ? 'Release to refresh' : 'Pull to refresh'; } }, { passive: true });
-addEventListener('touchend', () => { if (py == null) return; py = null; const p = $id('igPull'); if (p) p.style.height = '0'; if (pulled > 120) { seed = (seed * 7 + 13) % 9973; shown = 8; W().render(); W().toast('Feed refreshed'); } });
+addEventListener('touchend', () => { if (py == null) return; py = null; const p = $id('igPull'); if (p) p.style.height = '0'; if (pulled > 120) { W().render(); W().toast('Up to date'); } });
 
 /* ---------- the greeting at the top of the feed: the day, the client's name and what today holds ---------- */
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 function briefing(c) {
-  const p = prog(c); if (!p) return 'Your coach is building your program. Explore the feed while you wait.';
+  const p = prog(c); if (!p) return 'Your coach is building your program. Your nutrition and mobility are ready below.';
   const day = p.days[todayIx(c)];
   if ((c.workouts || []).some(w => w.d === W().today())) return `You trained today. Recover hard. Next up is ${day.t}.`;
   return `Today we have ${day.t}. Go crush it.`;
@@ -176,6 +159,124 @@ function briefing(c) {
 function greeting(c) {
   const d = new Date();
   return `<header class="ig-hello"><p class="ig-hello-d">${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}</p><h1>Welcome back, ${esc(W().first(c.name))}</h1><p class="ig-hello-l">${esc(briefing(c))}</p></header>`;
+}
+
+/* ---------- photos: free to use under the Pexels license, served from Pexels. Each recipe has its own dish. ---------- */
+const PX = (id, w = 900) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
+const DISH = { b1: 2147647, b2: 7937462, b3: 128865, b4: 5639282, b5: 7144964, b6: 29333173, b7: 35926363, b8: 25906336, b9: 15048297, b10: 37120572, l1: 9258726, l2: 9295698, l3: 14968264, l4: 9026808, l5: 34366570, l6: 34870514, l7: 35763746, l8: 38163945, l9: 15615007, l10: 5112594, l11: 3872385, d1: 41143489, d2: 40176447, d3: 36683015, d4: 29145757, d5: 19748960, d6: 31867670, d7: 10527603, d8: 7111387, d9: 32371273, d10: 18015004, d11: 38895472, d12: 8286759, s1: 6823301, s2: 6823339, s3: 35372727, s4: 34227782, s5: 32065590, s6: 12955793, s7: 39831724, s8: 16797804, s9: 28460870, k1: 16513595, k2: 39477468, k3: 36702734, k4: 11896074, k5: 12408949 };
+/* a coach's own recipe gets the photo of its meal type */
+const CATPIC = { Breakfast: 128865, Lunch: 9258726, Dinner: 41143489, Snack: 6823339, Shake: 16513595 };
+const NUTRI_COVER = 4929677, MOB_COVER = 4164767;
+const dishPic = r => PX(DISH[r.id] || CATPIC[r.cat] || NUTRI_COVER, 700);
+
+/* ---------- home: the greeting, then three cards. Tap one, or swipe it left, to open its screen. ---------- */
+function todayDay(c) { const p = prog(c); return p ? p.days[todayIx(c)] : null; }
+function mediaOf(day) { const x = day && (day.items || []).map(it => D().byName(it.ex)).find(v => v && v.videoUrl); return x || null; }
+function meals(c) {
+  const N = window.WLNX; if (!N) return null; const n = N.nutri(c);
+  if (n.review) return { review: true }; if (!n.plan) return { none: true };
+  const list = N.dayOptions(c); if (!list.length) return { none: true };
+  const doy = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 864e5), o = list[doy % list.length], slots = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Shake'];
+  const t = N.targetFor ? N.targetFor(n, W().today()) : n.plan;
+  return { plan: t, sv: o.sv, items: o.set.map((it, i) => it && { slot: slots[i], r: it.r, m: it.m, sv: o.sv }).filter(Boolean) };
+}
+function homeView(c) {
+  const day = todayDay(c), x = mediaOf(day), M = meals(c), mob = mobility(c);
+  const thumbs = M && M.items ? `<span class="ig-thumbs">${M.items.slice(0, 4).map(it => `<img src="${PX(DISH[it.r.id] || CATPIC[it.r.cat], 200)}" alt="">`).join('')}</span>` : '';
+  const card = (k, media, pill, title, sub, extra = '') => `<article class="ig-post ig-card" data-swipe="${k}">
+    <button class="ig-media" type="button" data-ig="panel" data-k="${k}" aria-label="Open ${esc(title)}">${media}<span class="ig-pill">${pill}</span>
+      <span class="ig-cap"><span class="disp">${esc(title)}</span><span class="ig-rx">${esc(sub)}</span>${extra}</span><span class="ig-swipe" aria-hidden="true">Swipe ${svg('next', false, 18)}</span></button></article>`;
+  return `<div class="ig-feed" id="igFeed">${greeting(c)}
+    ${card('workout', x ? vid(x) : `<img class="ig-cover" src="${PX(MOB_COVER)}" alt="">`, "Today's workout", day ? day.t : 'Program on the way', day ? `${(day.items || []).length} exercises · ${day.n || ''}` : 'Your coach is building it')}
+    ${card('nutrition', `<img class="ig-cover" src="${PX(NUTRI_COVER)}" alt="">`, 'Nutrition', 'Today\'s meals', M && M.plan ? `${fmtN(M.plan.kcal)} calories · ${Math.round(M.plan.p)} g protein` : M && M.review ? 'Your coach sets your numbers with you' : 'Set up your plan', thumbs)}
+    ${card('mobility', `<img class="ig-cover" src="${PX(MOB_COVER)}" alt="">`, 'Mobility', mob.title, `${mob.list.length} drills · about ${mob.min} min`)}
+    <p class="ig-more soft small">That's your day. If it doesn't challenge you, it doesn't change you.</p></div>${panel(c)}${sheet(c)}`;
+}
+const fmtN = n => Math.round(n).toLocaleString('en-US');
+
+/* ---------- the three screens slide in over the feed, like opening a post on Instagram ---------- */
+let pane = null;
+function panel(c) {
+  if (!pane) return '';
+  const body = pane === 'workout' ? workoutPane(c) : pane === 'nutrition' ? nutritionPane(c) : mobilityPane(c);
+  return `<div class="ig-pane" id="igPane" role="dialog" aria-modal="true" aria-label="${esc(pane)}"><div class="ig-pane-h"><button class="ig-ic" type="button" data-ig="back" aria-label="Back">${svg('back')}</button><strong>${{ workout: "Today's workout", nutrition: 'Nutrition', mobility: 'Mobility' }[pane]}</strong><span style="width:46px"></span></div><div class="ig-pane-b">${body}</div></div>`;
+}
+function workoutPane(c) {
+  const day = todayDay(c), i = todayIx(c);
+  if (!day) return `<div class="ig-pad ig-empty"><h2>Your program is on the way</h2><p>Your coach is building it. Explore the exercise library in Search while you wait.</p></div>`;
+  return `<div class="ig-pad ig-hero"><p class="soft small">${esc(day.n || '')} · ${(day.items || []).length} exercises</p><h1>${esc(day.t)}</h1></div>
+    ${(day.items || []).map((it, k) => { const x = D().byName(it.ex); return `<article class="ig-post">
+      ${x && x.videoUrl ? `<button class="ig-media" type="button" data-ig="open" data-id="${esc(x.id)}" aria-label="Open ${esc(it.ex)}">${vid(x)}<span class="ig-num">${k + 1}</span><span class="ig-cap"><span class="disp">${esc(it.ex)}</span><span class="ig-rx">${esc(it.rx || '')}</span></span></button>`
+        : `<div class="ig-noclip"><span class="ig-num" style="position:static">${k + 1}</span><span class="disp">${esc(it.ex)}</span><span class="ig-rx">${esc(it.rx || '')}</span></div>`}
+      ${x ? `<p class="ig-text">${esc(capOf(x))}</p>` : ''}</article>`; }).join('')}
+    <div class="ig-stick"><button class="btn" type="button" data-ig="start" data-i="${i}">Start workout</button></div>`;
+}
+let recipe = null;
+function nutritionPane(c) {
+  const M = meals(c);
+  if (!M || M.none) return `<div class="ig-pad ig-empty"><h2>Set up your nutrition</h2><p>A few answers about you and the app builds your calories, protein and a full day of meals.</p><button class="btn" type="button" data-ig="go" data-k="nutrition" style="margin-top:14px">Set up my plan</button></div>`;
+  if (M.review) return `<div class="ig-pad ig-empty"><h2>Your coach sets this with you</h2><p>Something in your health answers means your numbers come from your coach, not the app. Log your food in the meantime.</p><button class="btn" type="button" data-ig="go" data-k="nutrition" style="margin-top:14px">Open my food log</button></div>`;
+  const P = M.plan, mac = [['Protein', P.p], ['Carbs', P.c], ['Fat', P.f]];
+  return `<div class="ig-pad ig-hero"><p class="soft small">${P.train === false ? 'Rest day targets' : P.train ? 'Training day targets' : 'Daily targets'}</p><h1>${fmtN(P.kcal)} calories</h1>
+      <div class="ig-macros">${mac.map(([l, g]) => `<div><strong class="disp">${Math.round(g || 0)} g</strong><span>${l}</span></div>`).join('')}</div></div>
+    <h2 class="ig-pad ig-sub">Today's meals</h2>
+    ${M.items.map(it => `<article class="ig-post"><button class="ig-media ig-sq" type="button" data-ig="recipe" data-id="${esc(it.r.id)}" aria-label="Open the ${esc(it.r.t)} recipe"><img class="ig-cover" src="${dishPic(it.r)}" alt="${esc(it.r.t)}" loading="lazy"><span class="ig-pill">${esc(it.slot)}</span>
+      <span class="ig-cap"><span class="disp">${esc(it.r.t)}</span><span class="ig-rx">${fmtN(it.m.k * it.sv)} cal · ${Math.round(it.m.p * it.sv)} g protein · ${it.r.min} min</span></span></button></article>`).join('')}
+    ${M.sv !== 1 ? `<p class="ig-pad soft small">Make each meal ${M.sv} of a serving to land on your numbers.</p>` : ''}
+    <div class="ig-stick"><button class="btn" type="button" data-ig="go" data-k="nutrition">Log what I ate</button></div>${recipeSheet(c, M)}`;
+}
+function recipeSheet(c, M) {
+  const it = recipe && M.items.find(x => x.r.id === recipe); if (!it) return '';
+  const F = Object.fromEntries((window.WLNX.FOODS || []).map(f => [f.id, f.n])), r = it.r, sv = it.sv;
+  return `<div class="ig-sheet" role="dialog" aria-modal="true" aria-label="${esc(r.t)}"><div class="ig-sheet-in"><div class="ig-media ig-sq ig-big"><img class="ig-cover" src="${dishPic(r)}" alt="${esc(r.t)}"><button class="ig-ic ig-close" type="button" data-ig="unrecipe" aria-label="Close">${svg('x')}</button></div>
+    <div class="ig-pad"><p class="soft small">${esc(it.slot)} · ${r.min} min</p><h2 style="margin:6px 0 8px">${esc(r.t)}</h2><p><strong>${fmtN(it.m.k * sv)} calories</strong> · Protein ${Math.round(it.m.p * sv)} g · Carbs ${Math.round(it.m.c * sv)} g · Fat ${Math.round(it.m.f * sv)} g</p>
+      <h3 style="margin-top:18px">Ingredients</h3><ul class="ig-ing">${(r.ing || []).map(([f, g]) => `<li><span>${esc(F[f] || f)}</span><span class="soft">${Math.round(g * sv)} g</span></li>`).join('')}</ul>
+      ${(r.steps || []).length ? `<h3 style="margin-top:18px">Steps</h3><ol class="ig-steps">${r.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+      <div class="x-cta" style="margin-top:20px"><button class="btn" type="button" data-ig="go" data-k="nutrition">Log it in my food log</button></div></div></div></div>`;
+}
+/* mobility for the day: what the workout loads, plus the client's own corrective drills from their screen */
+const MOB = {
+  "World's greatest stretch": ['5 each side', 'Long lunge, elbow to the instep, then rotate and reach to the ceiling.', 'm_hips'],
+  '90 90 hip switch': ['8 each side', 'Sit tall, rotate both knees side to side without using your hands.', 'm_hips'],
+  'Couch stretch': ['45 s each side', 'Back knee against the wall, squeeze the glute and stay tall.', 'm_lunge'],
+  'Half kneeling ankle and hip mobility': ['8 each side', 'Drive the front knee past the toes while the heel stays down.', 'm_lunge'],
+  'Hamstring stretch': ['45 s each side', 'Hinge from the hips with a long back. Feel it in the back of the leg, not the low back.', 'm_hams'],
+  'Deep squat hold': ['2 x 45 s', 'Heels down, chest up, elbows pushing the knees out.', 'm_squat'],
+  'Cat cow': ['10 slow reps', 'Move one segment of the spine at a time. Breathe with each rep.', 'm_child'],
+  'Open book': ['8 each side', 'Knees stacked on the floor, open the top arm and follow it with your eyes.', 'm_tspine'],
+  'Thread the needle': ['8 each side', 'Reach under and through, then open up to the ceiling.', 'm_tspine'],
+  'Wall slide': ['2 x 10', 'Back, head and arms on the wall. Slide up without the ribs flaring.', 'm_shoulder'],
+  'Lat stretch': ['45 s each side', 'Hold a rack, sit the hips back and let the side of the body open.', 'm_shoulder'],
+  'Pec stretch': ['45 s each side', 'Forearm on the doorframe, step through gently.', 'm_shoulder'],
+  'Inchworm': ['6 reps', 'Walk the hands out to a plank, then walk the feet in with straight legs.', 'm_dog'],
+  'Thoracic rotation': ['8 each side', 'On all fours, hand behind the head, rotate the elbow up to the ceiling.', 'm_tspine'],
+  'Hip flexor stretch': ['45 s each side', 'Half kneeling, tuck the pelvis and squeeze the back glute.', 'm_lunge'],
+  'Downward dog': ['5 slow breaths', 'Push the floor away and send the hips up and back.', 'm_dog'],
+  "Child's pose": ['5 slow breaths', 'Sit the hips to the heels and reach long through the arms.', 'm_child'],
+  'Box breathing': ['2 min', 'In for 4, hold for 4, out for 4, hold for 4.', 'm_breath'],
+  'Foam roll quads': ['60 s each side', 'Slow passes, pause on the tight spots.', 'm_foam']
+};
+const MOBPIC = { m_hips: 209969, m_tspine: 16131359, m_hams: 4804303, m_shoulder: 4720288, m_foam: 20890283, m_breath: 14253835, m_squat: 14061687, m_dog: 8436603, m_child: 10223016, m_lunge: 8401912 };
+const ROUTINE = {
+  lower: ["World's greatest stretch", '90 90 hip switch', 'Couch stretch', 'Half kneeling ankle and hip mobility', 'Hamstring stretch', 'Deep squat hold'],
+  upper: ['Cat cow', 'Open book', 'Thread the needle', 'Wall slide', 'Lat stretch', 'Pec stretch'],
+  full: ['Inchworm', "World's greatest stretch", 'Thoracic rotation', 'Hip flexor stretch', 'Downward dog', "Child's pose", 'Box breathing']
+};
+function mobility(c) {
+  const day = todayDay(c), pats = day ? (day.items || []).map(it => (D().byName(it.ex) || {}).pattern) : [];
+  const lo = pats.filter(p => ['squat', 'hinge', 'lunge'].includes(p)).length, up = pats.filter(p => ['push', 'pull'].includes(p)).length;
+  const focus = !day || (c.workouts || []).some(w => w.d === W().today()) ? 'full' : lo > up ? 'lower' : up > lo ? 'upper' : 'full';
+  const own = (prog(c) && prog(c).corrective || []).filter(x => typeof x === 'string').map(x => { const [n, dose] = x.split(/,\s*/); return { n, dose: dose || '', cue: 'From your movement screen. Your coach picked this for you.', own: true }; });
+  const list = [...own, ...ROUTINE[focus].map(n => ({ n, dose: MOB[n][0], cue: MOB[n][1], pic: MOB[n][2] }))].slice(0, 8);
+  return { focus, list, min: Math.max(8, list.length * 2), title: { lower: 'Hips and ankles', upper: 'Upper back and shoulders', full: 'Full body flow' }[focus] };
+}
+function mobilityPane(c) {
+  const m = mobility(c), done = (c.mob && c.mob.d === W().today()) ? c.mob.done || [] : [];
+  return `<div class="ig-pad ig-hero"><p class="soft small">${m.focus === 'full' ? 'For today' : 'Built around today\'s workout'} · about ${m.min} min</p><h1>${esc(m.title)}</h1><p class="soft">${done.length} of ${m.list.length} done</p></div>
+    ${m.list.map((d, k) => { const x = D().byName(d.n), on = done.includes(d.n); return `<article class="ig-post">
+      <div class="ig-media ig-sq" style="cursor:default">${x && x.videoUrl ? vid(x) : `<img class="ig-cover" src="${PX(MOBPIC[d.pic] || MOB_COVER, 700)}" alt="" loading="lazy">`}<span class="ig-num">${k + 1}</span><span class="ig-cap"><span class="disp">${esc(d.n)}</span><span class="ig-rx">${esc(d.dose)}</span></span></div>
+      <div class="ig-row"><p class="ig-text" style="flex:1;padding-right:6px">${esc((x && x.cues) || d.cue)}</p><button class="ig-ic ig-check" type="button" data-ig="mob" data-n="${esc(d.n)}" aria-pressed="${on}" aria-label="${esc(d.n)} ${on ? 'done' : 'not done'}">${svg('check', false)}</button></div></article>`; }).join('')}
+    <p class="ig-pad soft small" style="padding-bottom:30px">Move slowly and breathe. Ease off anything that pinches.</p>`;
 }
 
 window.WLS = { briefing, on, TABS, paintTabs, wire, views: { home: homeView, workouts: workoutsView, search: searchView, messages: messagesView, profile: profileView } };
