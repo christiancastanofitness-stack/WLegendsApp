@@ -25,9 +25,7 @@ async function allowed(env, key, max, windowMs) {
 export async function room({ request, env }) {
   if (!env.LEMONSLICE_API_KEY) return json({ error: 'Bam Bam is not switched on yet. Fill it out on your own for now.' }, 503);
   try { await body(request, 4000); } catch (e) { return fail(e); }
-  /* the daily welcome is a short one way call, so it gets its own, looser limit */
-  const welcome = new URL(request.url).searchParams.get('for') === 'welcome';
-  if (!(await allowed(env, (welcome ? 'bb-wel:' : 'bb-room:') + ipOf(request), welcome ? 12 : 4, 3600e3))) return json({ error: 'Bam Bam needs a breather. Try again in a little while, or fill it out on your own.' }, 429);
+  if (!(await allowed(env, 'bb-room:' + ipOf(request), 4, 3600e3))) return json({ error: 'Bam Bam needs a breather. Try again in a little while, or fill it out on your own.' }, 429);
   const agent = env.LEMONSLICE_AGENT_ID || AGENT;
   for (const path of ['/liveai/rooms', '/rooms']) {
     let r;
