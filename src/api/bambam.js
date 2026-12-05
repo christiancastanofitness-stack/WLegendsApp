@@ -60,7 +60,7 @@ goal: one of "strength" (get stronger), "muscle" (build muscle), "fatloss" (lose
 success: what a win looks like in 12 weeks, in their words, one or two short sentences
 event: an event they are training for with its date, or "" if they said none
 why: why they are starting now
-parq: an object with any of the keys "0" to "5" set to 1 for yes or 0 for no, for these questions: 0 heart condition or high blood pressure, 1 chest pain, 2 dizziness or losing consciousness in the last 12 months, 3 another chronic condition such as diabetes or a lung condition, 4 prescribed medication for a chronic condition, 5 told by a doctor to only do medically supervised activity
+parq: an object with any of the keys "0" to "5" set to 1 for yes or 0 for no, for these questions: 0 heart condition or high blood pressure, 1 chest pain, 2 dizziness or losing consciousness in the last 12 months, 3 another chronic condition such as diabetes or a lung condition, 4 prescribed medication for a chronic condition, 5 told by a doctor to only do medically supervised activity If they answer the six as one list (for example "none of those" or "only the blood pressure one"), set every one of the six from that answer.
 injuries: a list of body areas with current pain or past injuries, only from ${AREAS.map(a => `"${a}"`).join(', ')}, or [] if they said none
 injNote: what happened with any pain or injury, in their words, or "" if none
 meds: medications or supplements, or "" if none

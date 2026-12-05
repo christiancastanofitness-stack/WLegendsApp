@@ -27,6 +27,23 @@ const NEED = ['goal', 'success', 'pq0', 'pq1', 'pq2', 'pq3', 'pq4', 'pq5', 'inju
 const OPTIONAL = ['event', 'why', 'meds', 'alcohol', 'water', 'likes', 'injNote', 'dislikes'];
 const STEP = [1, 2, 3, 4]; // section index to intake step
 const missing = () => F.filter(f => NEED.includes(f[0]) && !got[f[0]]);
+/* the question for each answer, word for word as in Bam Bam's prompt, used to pull him back when a call drifts */
+const PARQ_Q = 'Quick health check. Do any of these apply to you: a heart condition or high blood pressure, chest pain, dizziness or blacking out in the last year, another chronic condition like diabetes, prescription meds for a chronic condition, or a doctor saying only supervised exercise? Tell me which, or none.';
+const ASK = { goal: 'What is the main goal: stronger, more muscle, losing body fat, hybrid like HYROX, or feeling better and moving well?', success: 'Twelve weeks from now, what does a win look like?',
+  pq0: PARQ_Q, pq1: PARQ_Q, pq2: PARQ_Q, pq3: PARQ_Q, pq4: PARQ_Q, pq5: PARQ_Q, injuries: 'Any pain or injuries right now or in the past, and any medications your coach should know about?',
+  nhealth: 'For your nutrition plan, do any of these apply: pregnant or breastfeeding, diabetes, kidney disease, a history of an eating disorder, a GLP-1 like Ozempic, or a medical diet? Which, or none.',
+  sleep: 'How many hours do you sleep, and how stressed are you most weeks on a scale of one to ten?', stress: 'How stressed are you most weeks, one to ten?',
+  work: 'Is your work day mostly sitting, on your feet, or a mix? And do you mostly cook, eat out, or a mix?', food: 'Do you mostly cook, eat out, or a mix?',
+  diet: 'Do you eat everything, or are you pescatarian, vegetarian or vegan? Any allergies or foods you will not eat?', exp: 'How long have you been training: new, one to three years, or more than three?',
+  days: 'How many days a week can you commit to, and do you train early morning, midday or evening?', times: 'Early morning, midday or evening?' };
+let stall = 0, nudgedAt = 0;
+/* two answers in a row that fill nothing in means the call has drifted: tell Bam Bam the exact next question */
+function steer() {
+  const m = missing()[0]; if (!call || !m) { stall = 0; return; }
+  if (++stall < 2 || Date.now() - nudgedAt < 20e3) return;
+  stall = 0; nudgedAt = Date.now();
+  send(`[APP] You drifted from the intake. Do not answer or discuss anything else. Say "Let's keep moving." and then ask exactly: ${ASK[m[0]] || m[2]}`, true);
+}
 
 /* ---------- styles, kept with the feature ---------- */
 const css = `
@@ -141,7 +158,7 @@ function loadDaily() {
 }
 async function start() {
   const btn = $id('bbLive'); if (btn) btn.disabled = true;
-  chat = []; got = {}; fail = ''; micOn = true; shell(); setState('joining');
+  chat = []; got = {}; fail = ''; micOn = true; stall = 0; nudgedAt = 0; shell(); setState('joining');
   try {
     const [Daily, r] = await Promise.all([loadDaily(), api('bambam/room', { method: 'POST', body: '{}' })]);
     const j = await r.json().catch(() => ({}));
@@ -189,6 +206,7 @@ function onMessage(e) {
     add('bam', String(d.transcription)); const s = $id('bbSays'); if (s) s.innerHTML = '<small>Bam Bam</small>' + esc(d.transcription);
     if (reading || readT) { const t = String(d.transcription); setTimeout(() => maybeWrap(t), 2500); } else maybeWrap(String(d.transcription));
   } else if (d.type === 'user_transcription' && d.transcription) {
+    if (/^\s*(\[APP\]|Hi Bam Bam, I'm)/.test(d.transcription)) return; /* the app's own messages, not the client */
     clearTimeout(autoT); add('you', String(d.transcription)); const y = $id('bbYou'); if (y) { y.hidden = false; y.querySelector('span').textContent = d.transcription; }
     scheduleRead();
   } else if (d.type === 'idle_timeout') ended('Bam Bam timed out after a quiet stretch. Your answers so far are saved below.');
@@ -208,7 +226,7 @@ async function read() {
   try {
     const r = await api('bambam/extract', { method: 'POST', body: JSON.stringify({ transcript: chat, name: first(W().iq.name) }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok && j.answers) merge(j.answers);
+    if (r.ok && j.answers) { merge(j.answers); if (fresh) stall = 0; else steer(); }
   } catch (e) {}
   reading = false; if (again) { again = false; read(); }
 }
