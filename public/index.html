@@ -343,7 +343,6 @@ $('#credList').addEventListener('click', e => { const b = e.target.closest('butt
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   const em = $('#em').value.trim().toLowerCase(), pw = $('#pw').value;
-  if (window.WLS && em !== COACH.email) WLS.prewarm(); /* Bam Bam starts up while the password is checked */
   if (SERVER) {
     const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; $('#loginErr').hidden = true;
     try { const r = await api('login', { method: 'POST', body: JSON.stringify({ email: em, password: pw }) }); if (!r.ok) throw r.status;
@@ -371,7 +370,6 @@ function enter() {
     renderTabs(ig ? WLS.TABS : [['train','Train'],['nutrition','Nutrition'],['progress','Progress'],...((window.WLX || {}).tabs || [])]);
   }
   document.body.classList.toggle('ig', !!(window.WLS && WLS.on()) && !(user.coach && !previewing));
-  if (document.body.classList.contains('ig') && current) WLS.welcome(current);
   render(); window.scrollTo(0, 0);
 }
 let tabList = [];

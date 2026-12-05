@@ -63,15 +63,14 @@ function todayCard(c) {
   const i = todayIx(c), day = p.days[i], first = (day.items || []).map(it => D().byName(it.ex)).find(x => x && x.videoUrl);
   return `<article class="ig-post ig-today">
     <button class="ig-media" type="button" data-ig="start" data-i="${i}" aria-label="Start ${esc(day.t)}">${first ? vid(first) : ''}
-      <span class="ig-pill">Today</span><span class="ig-cap"><span class="disp">${esc(day.t)}</span><span class="ig-rx">${(day.items || []).length} exercises · ${esc(day.n || '')}</span></span></button>
+      <span class="ig-pill">Today's workout</span><span class="ig-cap"><span class="disp">${esc(day.t)}</span><span class="ig-rx">${(day.items || []).length} exercises · ${esc(day.n || '')}</span></span></button>
     <ol class="ig-list">${(day.items || []).map(it => `<li><span>${esc(it.ex)}</span><span class="soft">${esc(it.rx || '')}</span></li>`).join('')}</ol>
     <div class="ig-pad"><button class="btn" type="button" data-ig="start" data-i="${i}" style="width:100%">Start workout</button></div></article>`;
 }
 function homeView(c) {
   const list = feedList(c), n = Object.keys(saved(c)).length;
   return `<div class="ig-feed" id="igFeed"><div class="ig-pull" id="igPull" aria-hidden="true">Pull to refresh</div>
-    <div class="ig-top"><h1 class="disp">${onlySaved ? 'Saved' : 'For you'}</h1><button class="chip" type="button" data-ig="saved" aria-pressed="${onlySaved}">Saved ${n}</button></div>
-    ${onlySaved ? '' : todayCard(c)}
+    ${onlySaved ? '' : greeting(c) + todayCard(c)}<div class="ig-top"><h2 class="disp">${onlySaved ? 'Saved' : 'For you'}</h2><button class="chip" type="button" data-ig="saved" aria-pressed="${onlySaved}">Saved ${n}</button></div>
     ${list.slice(0, shown).map(x => post(c, x)).join('') || `<p class="empty ig-pad">${onlySaved ? 'Nothing saved yet. Tap the bookmark or double tap any exercise.' : 'Exercise videos show here as your coach adds them.'}</p>`}
     ${list.length > shown ? '<div id="igMore" class="ig-more soft small">Loading more</div>' : list.length ? '<p class="ig-more soft small">You are all caught up.</p>' : ''}</div>${sheet(c)}`;
 }
@@ -166,65 +165,18 @@ addEventListener('touchstart', e => { py = on() && $id('igFeed') && scrollY <= 0
 addEventListener('touchmove', e => { if (py == null) return; pulled = Math.max(0, e.touches[0].clientY - py); const p = $id('igPull'); if (p) { p.style.height = Math.min(64, pulled / 2) + 'px'; p.textContent = pulled > 120 ? 'Release to refresh' : 'Pull to refresh'; } }, { passive: true });
 addEventListener('touchend', () => { if (py == null) return; py = null; const p = $id('igPull'); if (p) p.style.height = '0'; if (pulled > 120) { seed = (seed * 7 + 13) % 9973; shown = 8; W().render(); W().toast('Feed refreshed'); } });
 
-/* ---------- Bam Bam's welcome: every time a client comes in, a short hype line, then straight into the app ----------
-   Shown at once: his picture and the line in big type. The live avatar takes about 7 seconds to start (measured: room
-   2.5 s, join 2 s, avatar boot 3 s), so the room is asked for as the client taps Sign in, and the picture covers the rest.
-   He says one line, then the screen closes by itself: about 12 seconds in all, never more than 16. No microphone.
-   LFG skips him. */
-const DAILY = 'https://unpkg.com/@daily-co/daily-js@0.85.0';
+/* ---------- the greeting at the top of the feed: the day, the client's name and what today holds ---------- */
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 function briefing(c) {
-  const first = W().first(c.name), p = prog(c);
-  if (!p) return { big: `Welcome back, ${first}`, line: 'Your coach is building your program. Go explore the feed.', say: `Welcome back, ${first}! Your coach is building your program right now. Go explore the feed!` };
-  const day = p.days[todayIx(c)], done = (c.workouts || []).some(w => w.d === W().today());
-  if (done) return { big: `Welcome back, ${first}`, line: 'You trained today. Recover hard.', say: `Welcome back, ${first}! You already crushed it today. Now go recover!` };
-  return { big: `Welcome back, ${first}`, line: `Today we have ${day.t}. Go crush it.`, say: `Welcome back, ${first}! Today we have ${day.t}. Let's go crush it!` };
+  const p = prog(c); if (!p) return 'Your coach is building your program. Explore the feed while you wait.';
+  const day = p.days[todayIx(c)];
+  if ((c.workouts || []).some(w => w.d === W().today())) return `You trained today. Recover hard. Next up is ${day.t}.`;
+  return `Today we have ${day.t}. Go crush it.`;
 }
-const loadDaily = () => window.Daily || window.DailyIframe ? Promise.resolve(window.Daily || window.DailyIframe) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = DAILY; s.crossOrigin = 'anonymous'; s.onload = () => res(window.Daily || window.DailyIframe); s.onerror = () => rej(new Error('daily')); document.head.appendChild(s); });
-/* the call library loads with the page, so it is ready before anyone signs in */
-if (/^https?:$/.test(location.protocol)) (window.requestIdleCallback || setTimeout)(() => loadDaily().catch(() => {}));
-const askRoom = () => fetch('/api/bambam/room?for=welcome', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then(r => r.ok ? r.json() : null).catch(() => null);
-let warm = null, warmT = 0;
-/* asked for as Sign in is tapped; a room nobody picks up within 25 seconds (a wrong password, a coach) is closed */
-function prewarm() {
-  if (!on()) return; clearTimeout(warmT); warm = askRoom();
-  const mine = warm; warmT = setTimeout(() => { if (warm !== mine) return; warm = null; mine.then(j => j && j.room_url && loadDaily().then(D => { const c = D.createCallObject({ audioSource: false, videoSource: false }); return c.join(j.token ? { url: j.room_url, token: j.token } : { url: j.room_url }).then(() => { try { c.sendAppMessage({ event: 'force-end' }, '*'); } catch (e) {} return c.leave(); }).finally(() => c.destroy()); })).catch(() => {}); }, 25e3);
+function greeting(c) {
+  const d = new Date();
+  return `<header class="ig-hello"><p class="ig-hello-d">${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}</p><h1>Welcome back, ${esc(W().first(c.name))}</h1><p class="ig-hello-l">${esc(briefing(c))}</p></header>`;
 }
-let wCall = null, wEnd = 0, wDone = 0;
-function endWelcome() {
-  clearTimeout(wEnd); clearTimeout(wDone); const c = wCall; wCall = null;
-  if (c) { try { c.sendAppMessage({ event: 'force-end' }, '*'); } catch (e) {} setTimeout(() => { try { c.leave().finally(() => c.destroy()); } catch (e) { try { c.destroy(); } catch (e2) {} } }, 300); }
-  const box = $id('igWelcome'); if (box) { box.classList.add('out'); setTimeout(() => box.remove(), 250); } document.body.classList.remove('ig-lock');
-}
-async function welcome(c) {
-  endWelcome(); if (!c) return;
-  const b = briefing(c), d = new Date(), room = warm || askRoom(); warm = null; clearTimeout(warmT);
-  document.body.insertAdjacentHTML('beforeend', `<div class="ig-wel" id="igWelcome" role="dialog" aria-modal="true" aria-label="Welcome from Bam Bam">
-    <img class="ig-wel-pic" src="media/bambam-wave.webp" alt=""><video class="ig-wel-pic" id="igWelV" playsinline autoplay muted></video><audio id="igWelA" autoplay></audio>
-    <div class="ig-wel-t"><p class="ig-wel-d">${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}</p><h1>${esc(b.big)}</h1><p class="ig-wel-l">${esc(b.line)}</p>
-      <button class="btn ig-wel-go" type="button" id="igWelGo">LFG</button></div></div>`);
-  document.body.classList.add('ig-lock');
-  const A = $id('igWelA'), V = $id('igWelV');
-  $id('igWelGo').addEventListener('click', endWelcome); $id('igWelGo').focus({ preventScroll: true });
-  wEnd = setTimeout(endWelcome, 16e3); /* the hard stop, whatever the call does */
-  try {
-    const [Daily, j] = await Promise.all([loadDaily(), room]);
-    if (!j || !j.room_url || !Daily || !$id('igWelcome')) throw 0;
-    const call = wCall = Daily.createCallObject({ audioSource: false, videoSource: false }); let spoke = false;
-    const speak = () => { if (spoke || wCall !== call) return; spoke = true;
-      call.sendAppMessage({ event: 'chat-msg', name: W().first(c.name), message: `DAILY BRIEFING. Say only this one line, out loud, with huge over the top hype energy, like a coach yelling across the gym. Nothing before it, nothing after it, no questions: ${b.say}` }, '*');
-      clearTimeout(wDone); wDone = setTimeout(endWelcome, 6500); };
-    call.on('track-started', e => { if (!e || !e.participant || e.participant.local || !e.track) return;
-        if (e.track.kind === 'video') { V.srcObject = new MediaStream([e.track]); V.play().then(() => V.classList.add('on')).catch(() => {}); }
-        if (e.track.kind === 'audio') { A.srcObject = new MediaStream([e.track]); A.play().catch(() => {}); } })
-      .on('app-message', e => { const x = e && e.data; if (x && (x.type === 'bot_ready' || x.event === 'bot_ready')) speak(); })
-      .on('participant-left', e => { if (e && e.participant && !e.participant.local && wCall === call) endWelcome(); })
-      .on('error', () => { if (wCall === call) wCall = null; });
-    await call.join(j.token ? { url: j.room_url, token: j.token } : { url: j.room_url });
-    setTimeout(speak, 8000); /* in case the ready signal is missed */
-  } catch (e) { clearTimeout(wEnd); wEnd = setTimeout(endWelcome, 3500); } /* no live avatar: the line on screen, then in */
-}
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $id('igWelcome')) endWelcome(); });
 
-window.WLS = { welcome, prewarm, briefing, on, TABS, paintTabs, wire, views: { home: homeView, workouts: workoutsView, search: searchView, messages: messagesView, profile: profileView } };
+window.WLS = { briefing, on, TABS, paintTabs, wire, views: { home: homeView, workouts: workoutsView, search: searchView, messages: messagesView, profile: profileView } };
 })();
