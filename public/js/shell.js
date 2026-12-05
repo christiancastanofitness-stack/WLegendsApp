@@ -242,7 +242,7 @@ const MOB = {
   'Half kneeling ankle and hip mobility': ['8 each side', 'Drive the front knee past the toes while the heel stays down.', 'm_lunge'],
   'Hamstring stretch': ['45 s each side', 'Hinge from the hips with a long back. Feel it in the back of the leg, not the low back.', 'm_hams'],
   'Deep squat hold': ['2 x 45 s', 'Heels down, chest up, elbows pushing the knees out.', 'm_squat'],
-  'Cat cow': ['10 slow reps', 'Move one segment of the spine at a time. Breathe with each rep.', 'm_child'],
+  'Cat cow': ['10 slow reps', 'Move one segment of the spine at a time. Breathe with each rep.', 'm_tspine'],
   'Open book': ['8 each side', 'Knees stacked on the floor, open the top arm and follow it with your eyes.', 'm_tspine'],
   'Thread the needle': ['8 each side', 'Reach under and through, then open up to the ceiling.', 'm_tspine'],
   'Wall slide': ['2 x 10', 'Back, head and arms on the wall. Slide up without the ribs flaring.', 'm_shoulder'],
