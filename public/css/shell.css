@@ -1,4 +1,4 @@
-/* The Instagram style shell (js/shell.js). Everything is scoped to body.ig, so the app looks the same with the preview off.
+/* The Instagram style shell (js/shell.js). Everything is scoped to body.ig, so the old layout still works with ?shell=off.
    The interface is black and white; photos and videos keep their own color. */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 body.ig #tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:0 0 env(safe-area-inset-bottom);overflow:visible;background:#080808;border-top:1px solid #2a2a2a;border-bottom:0}

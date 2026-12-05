@@ -1,5 +1,5 @@
-/* W Legends client portal: the Instagram style shell. A preview, off by default.
-   Turn it on for this browser with ?shell=ig on the address, off with ?shell=off. Clients only; the coach view is untouched.
+/* W Legends client portal: the Instagram style shell. On for every client.
+   ?shell=off on the address brings the old layout back for this browser, ?shell=ig returns to this one. The coach view is untouched.
    It only adds a home feed, a five tab bar at the bottom and thin Workouts, Search, Messages and Profile screens. Every
    existing screen (Train and its session player, Nutrition, Progress, Events, Coaches, the builder) is still the one that
    opens; nothing here changes how they work or how anything is stored. Loads after js/builder.js. */
@@ -7,8 +7,8 @@
 'use strict';
 const W = () => window.WL, X = () => window.WLX, D = () => window.WLD, T = () => window.WLT;
 const esc = v => W().esc(v), $id = id => document.getElementById(id), KEY = 'wl-shell';
-try { const q = new URLSearchParams(location.search).get('shell'); if (q === 'ig') localStorage.setItem(KEY, 'ig'); if (q === 'off') localStorage.removeItem(KEY); } catch (e) {}
-const on = () => { try { return localStorage.getItem(KEY) === 'ig'; } catch (e) { return false; } };
+try { const q = new URLSearchParams(location.search).get('shell'); if (q === 'off') localStorage.setItem(KEY, 'off'); if (q === 'ig') localStorage.removeItem(KEY); } catch (e) {}
+const on = () => { try { return localStorage.getItem(KEY) !== 'off'; } catch (e) { return true; } };
 const TABS = [['home', 'Home'], ['workouts', 'Workouts'], ['search', 'Search'], ['messages', 'Messages'], ['profile', 'Profile']];
 const ICON = {
   home: '<path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z"/>',

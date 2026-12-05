@@ -364,7 +364,7 @@ function enter() {
   else {
     current = db.clients.find(c => c.id === (previewing ? coachClient : user.id));
     $('#whoName').textContent = current.name;
-    const ig = !!(window.WLS && WLS.on()); /* the Instagram style shell, a preview: see js/shell.js */
+    const ig = !!(window.WLS && WLS.on()); /* the Instagram style shell: see js/shell.js */
     if (tab === 'coach') tab = 'train';
     if (ig && tab === 'train') tab = 'home';
     renderTabs(ig ? WLS.TABS : [['train','Train'],['nutrition','Nutrition'],['progress','Progress'],...((window.WLX || {}).tabs || [])]);
