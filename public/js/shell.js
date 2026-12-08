@@ -82,7 +82,7 @@ let draft = '';
 function profileView(c) {
   const p = prog(c), n = Object.keys(saved(c)).length, s = saved(c), list = D().exercises().filter(x => s[x.id]);
   const links = [['train', 'Your plan', p ? `${p.name} · week ${p.week} of ${p.weeks}` : 'Your coach is building it'], ['progress', 'Progress', 'Body, strength and training log'], ['nutrition', 'Food log', 'Targets, meals and recipes'], ['coaches', 'Coaches', 'Your coach and booking'], ...((X().tabs || []).filter(t => t[0] === 'events').map(t => [t[0], t[1], 'W Legends events']))];
-  return `<div class="ig-prof"><div class="ig-pad ig-who"><span class="ig-av disp">${esc((c.name || '?').split(/\s+/).map(w => w[0]).slice(0, 2).join(''))}</span><div><h1 style="font-size:30px">${esc(c.name)}</h1><p class="soft small">Coached by ${esc(c.trainer || W().COACH.name)} · since ${W().fd(c.since)}</p></div></div>
+  return `<div class="ig-prof"><div class="ig-pad ig-who"><button class="ig-av disp" type="button" data-ig="avatar" aria-label="${c.avatar ? 'Change' : 'Add'} your profile photo" style="padding:0;overflow:hidden;cursor:pointer;color:#fff;background:#141414">${c.avatar ? `<img src="${esc(c.avatar)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">` : esc((c.name || '?').split(/\s+/).map(w => w[0]).slice(0, 2).join(''))}</button><div><h1 style="font-size:30px">${esc(c.name)}</h1><p class="soft small">Coached by ${esc(c.trainer || W().COACH.name)} · since ${W().fd(c.since)}</p>${c.avatar ? '' : '<p class="small" style="margin-top:4px">Tap the square to add your photo. Your coach sees it.</p>'}</div></div>
     <div class="ig-stats"><div><strong class="disp">${(c.workouts || []).length}</strong><span>workouts</span></div><div><strong class="disp">${p ? p.week + ' / ' + p.weeks : '0'}</strong><span>week</span></div><div><strong class="disp">${n}</strong><span>saved</span></div></div>
     <div class="list ig-pad">${links.map(([k, t, d]) => `<button class="ig-line" type="button" data-ig="go" data-k="${k}"><strong>${esc(t)}</strong><span class="soft small">${esc(d)}</span></button>`).join('')}</div>
     <h3 class="ig-pad" style="margin-top:8px">Saved exercises</h3>
@@ -123,6 +123,7 @@ document.addEventListener('click', e => {
   if (k === 'save') { toggleSave(c, id); return rerender(); }
   if (k === 'ask') { const x = D().exercise(id); openId = null; pane = null; draft = x ? `About ${x.name}: ` : ''; W().go('messages'); const i = $id('igMsg'); if (i) { i.focus(); i.setSelectionRange(draft.length, draft.length); } return; }
   if (k === 'start') { openId = null; pane = null; W().go('overview'); const s = document.querySelector(`[data-tr="pick"][data-i="${b.dataset.i}"]`); if (s && s.getAttribute('aria-pressed') !== 'true') s.click(); return; }
+  if (k === 'avatar') { if (!W().previewing && W().pickAvatar) W().pickAvatar(c); return; }
   if (k === 'go') { openId = null; pane = null; recipe = null; return W().go(b.dataset.k); }
   if (k === 'fg') { fg = b.dataset.k; return rerender(); }
   if (k === 'f') { filt[fg] = filt[fg] === b.dataset.k ? '' : b.dataset.k; return rerender(); }

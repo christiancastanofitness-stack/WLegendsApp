@@ -116,6 +116,7 @@ ${facts(c).map(x => '- ' + x).join('\n')}`;
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-co]'); if (!b) return;
   const k = b.dataset.co, t = W().today();
+  if (k === 'open' && W().openClient) return W().openClient(b.dataset.id, 'week');
   if (k === 'open') { W().pickClient(b.dataset.id); const chip = document.querySelector('#tools [data-t="week"]'); if (chip) chip.click(); const w = $id('tools'); if (w) w.scrollIntoView({ block: 'start' }); return; }
   if (k === 'nudge') { const c = W().db.clients.find(x => x.id === b.dataset.id), a = c && assess(c); if (!a || !a.nudge || a.nudged) return; c.notes.push({ d: t, x: a.nudge }); W().save(); W().render(); return W().toast('Nudge sent to ' + first(c.name)); }
   const c = W().coachClient; if (!c) return;
@@ -138,8 +139,8 @@ const prevAfter = X.after;
 X.after = (tab, c) => {
   prevAfter(tab, c);
   if (tab !== 'coach' || c) return;
-  const v = $id('view'), head = v && v.firstElementChild; if (!head) return;
-  head.insertAdjacentHTML('afterend', triage());
+  /* the board lives on the Inbox tab of the coach home */
+  const slot = $id('cxTriage'); if (slot) slot.innerHTML = triage();
 };
 getSample().then(s => { ai = s ? 'yes' : 'no'; if (!s && $id('coWeek')) W().render(); });
 window.WLC = { assess, facts };

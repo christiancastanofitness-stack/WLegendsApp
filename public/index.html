@@ -114,6 +114,7 @@ fieldset{border:0;padding:0;margin:0 0 18px}legend{font-size:13px;color:var(--so
 </style>
 <link rel="stylesheet" href="css/extras.css">
 <link rel="stylesheet" href="css/shell.css">
+<link rel="stylesheet" href="css/coach.css">
 <script src="js/extras.js"></script>
 <script src="js/wearables.js"></script>
 <script src="js/events.js"></script>
@@ -332,7 +333,7 @@ window.WL = { get db() { return db; }, get user() { return user; }, get current(
   get coachClient() { return db.clients.find(c => c.id === coachClient); }, COACH, DAY, MON, save, render, toast, views: { body, strength, training, photos, overview, program: programView, get sessions() { return sessionsView; } }, esc, pd, fd, fdy, iso, today, byDate, first,
   /* old screen names still work: the Train tab maps them to its own sections */
   go(k) { const r = (window.WLX || {}).route; tab = r ? r(k) : k; renderTabs(tabList); render(); window.scrollTo(0, 0); },
-  pickClient(id) { coachClient = id; parsed = null; render(); }, buildProgram,
+  pickClient(id) { coachClient = id; parsed = null; render(); }, openClient, pickAvatar, buildProgram,
   /* the intake, for js/bambam.js */
   get iq() { return iq; }, intakeStep(n) { istep = n; renderIntake(); window.scrollTo(0, 0); }, createProfile, GOALS, PARQ, AREAS, onServer: () => SERVER };
 
@@ -360,7 +361,7 @@ $('#backCoach').addEventListener('click', () => { previewing = false; tab = 'coa
 
 function enter() {
   show('app'); $('#previewBar').hidden = !previewing;
-  if (user.coach && !previewing) { $('#whoName').textContent = 'Coach: ' + COACH.name; tab = 'coach'; renderTabs([]); }
+  if (user.coach && !previewing) { $('#whoName').textContent = 'Coach: ' + COACH.name; tab = 'coach'; coachTabs(); }
   else {
     current = db.clients.find(c => c.id === (previewing ? coachClient : user.id));
     $('#whoName').textContent = current.name;
@@ -370,11 +371,12 @@ function enter() {
     renderTabs(ig ? WLS.TABS : [['train','Train'],['nutrition','Nutrition'],['progress','Progress'],...((window.WLX || {}).tabs || [])]);
   }
   document.body.classList.toggle('ig', !!(window.WLS && WLS.on()) && !(user.coach && !previewing));
+  document.body.classList.toggle('cx', !!(user.coach && !previewing));
   render(); window.scrollTo(0, 0);
 }
 let tabList = [];
 function renderTabs(list) { tabList = list; $('#tabs').innerHTML = list.map(([k, n, s]) => `<button class="tab" role="tab" data-k="${k}" aria-selected="${k === tab}"${s ? ` aria-label="${n}"` : ''}><span class="tl">${n}</span>${s ? `<span class="ts" aria-hidden="true">${s}</span>` : ''}</button>`).join(''); $('#tabs').hidden = !list.length; if (window.WLS) WLS.paintTabs(list, tab); }
-$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; renderTabs(tabList); render(); });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; if (b.dataset.ck) { if (rec) rec.stop(); ctab = b.dataset.ck; cOpen = false; toolOpen = false; cPick = null; coachTabs(); render(); window.scrollTo(0, 0); return; } tab = b.dataset.k; renderTabs(tabList); render(); });
 function render() {
   const X = window.WLX || {}, V = { overview, program: programView, body, strength, training, photos, 'coach-notes': notesView, sessions: sessionsView, ...(X.views || {}), ...(document.body.classList.contains('ig') ? WLS.views : {}) };
   $('#view').innerHTML = tab === 'coach' ? coachView() : (V[tab] || overview)(current);
@@ -612,27 +614,135 @@ function wireMic() {
 }
 
 /* ---------- coach view ---------- */
-function coachView() {
-  if (!coachClient || !db.clients.find(c => c.id === coachClient)) coachClient = db.clients[0]?.id;
-  const c = db.clients.find(c => c.id === coachClient);
-  const pick = `<div class="head"><div><p class="soft">Coach view</p><h1>Your Legends</h1></div><div class="chips" id="pick">${db.clients.map(x => `<button class="chip" type="button" data-id="${esc(x.id)}" aria-pressed="${x.id === coachClient}">${esc(x.name)}</button>`).join('')}</div></div>`;
-  if (!c) {
-    /* no clients yet: the library and templates still work */
-    const T = [['tpl', 'Workout templates'], ['exlib', 'Exercise library'], ...((window.WLX || {}).tools || []).filter(t => ['connect'].includes(t[0]))], V = (window.WLX || {}).toolViews || {};
-    if (!T.some(t => t[0] === tool)) tool = 'exlib';
-    return pick + `<div class="card"><h2>No clients yet</h2><p class="soft" style="margin-top:8px">When someone taps Become a W Legend and finishes the intake, they show up here. Meanwhile, build your library and templates.</p></div>
-      <div class="sub" id="tools">${T.map(([k, n]) => `<button class="chip" type="button" data-t="${k}" aria-pressed="${k === tool}">${n}</button>`).join('')}</div>${V[tool] ? V[tool](null) : ''}`;
-  }
-  const st = c.program?.published ? 'Active · ' + c.program.name + ', week ' + c.program.week : c.program ? 'Program drafted, waiting for your approval' : 'Intake done, build the program' + (c.assess ? '' : '. Assessment optional');
-  const flags = [...((c.intake?.parq || []).some(Boolean) ? ['Health screen yes, get doctor clearance'] : []), ...(c.intake?.injuries || []).map(i => i + ' history'), ...(!c.intake?.consent?.voice ? ['No consent to record audio'] : [])];
-  const tools = [['program', 'Program builder'], ['tpl', 'Workout templates'], ['exlib', 'Exercise library'], ['live', 'Live session'], ['assess', 'Assessment'], ['log', 'Quick log'], ['intake', 'Intake answers'], ...((window.WLX || {}).tools || [])];
-  return pick + `<div class="card" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center">
-    <div><h2>${esc(c.name)}</h2><p class="soft small">${esc(c.email)} · Since ${fdy(c.since)} · Coach ${esc(c.trainer)}</p><p style="margin-top:6px"><strong>${esc(st)}</strong></p><div>${flags.map(f => `<span class="flag${/clearance|consent/.test(f) ? ' hold' : ''}">${esc(f)}</span>`).join('')}</div></div>
-    <button class="btn" type="button" id="asClient">See what they see</button></div>
-  <div class="sub" id="tools">${tools.map(([k, n]) => `<button class="chip" type="button" data-t="${k}" aria-pressed="${k === tool}">${n}</button>`).join('')}</div>
-  ${(({ live: liveTool, assess: assessTool, program: programTool, log: logTool, intake: intakeTool, ...((window.WLX || {}).toolViews || {}) })[tool] || liveTool)(c)}
-  ${SERVER ? '' : '<p class="small soft" style="margin-top:28px">Want the sample data back? <button class="btn ghost" type="button" id="reset" style="margin-left:8px">Reset demo</button></p>'}`;
+/* ---------- coach home: a feed of client cards, swipe one right to open the client ---------- */
+let ctab = 'clients', cOpen = false, toolOpen = false, cFilter = 'all', cPick = null;
+const CTABS = [['clients', 'Clients'], ['build', 'Build'], ['inbox', 'Inbox'], ['more', 'More']];
+const CX_IC = {
+  clients: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="3" width="16" height="18"/><path d="M4 15h16"/></svg>',
+  build: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10h3v4H3zM18 10h3v4h-3zM6 8h3v8H6zM15 8h3v8h-3zM9 12h6"/></svg>',
+  inbox: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L3 10l7 3 3 7z"/><path d="M10 13l5-5"/></svg>',
+  more: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
+};
+const CX_NEXT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+const CX_BACK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+function coachTabs() { tabList = []; $('#tabs').innerHTML = CTABS.map(([k, n]) => `<button class="tab cx-tab" role="tab" data-ck="${k}" aria-selected="${k === ctab}">${CX_IC[k]}<span class="tl">${n}</span></button>`).join(''); $('#tabs').hidden = false; }
+const initials = n => String(n || '?').split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+/** The program week from its start date, so it moves on by itself. */
+function cxWeek(p) { if (!p) return 0; const n = p.start ? Math.floor((pd(today()) - pd(p.start)) / 864e5 / 7) + 1 : p.week; return Math.max(1, Math.min(p.weeks || 12, n || 1)); }
+function cxStatus(c) {
+  const N = window.WLNX, n = N ? N.nutri(c) : null, t = today(), y = iso(new Date(pd(t).getTime() - 864e5)), has = d => !!(n && n.logs && (n.logs[d] || []).length);
+  const food = has(t) ? 'TODAY' : has(y) ? 'YESTERDAY' : 'NO FOOD LOG', p = c.program, live = !!(p && p.published), wk = live ? cxWeek(p) : 0;
+  return { food, foodOk: food === 'TODAY', intake: !!c.intake, assess: !!c.assess, week: wk, weeks: p ? (p.weeks || 12) : 0,
+    prog: live ? p.name + ' · week ' + wk + ' of ' + (p.weeks || 12) : p ? 'Program drafted, waiting for you' : c.intake ? 'Intake done, build the program' : 'Signed up, intake not finished' };
 }
+function cxNeeds(c) { const s = cxStatus(c); let tri = false; try { tri = !!(window.WLC && WLC.assess(c).status !== 'On track'); } catch (e) {} return tri || !s.foodOk || !s.intake || !s.assess || !s.week; }
+function cxFlags(s) {
+  const f = (k, v, ok) => `<span class="cx-flag${ok ? '' : ' no'}"><small>${k}</small>${v}</span>`;
+  return f('Food log', s.food, s.foodOk) + f('Intake', s.intake ? 'IN' : 'NOT IN', s.intake) + f('Assessment', s.assess ? 'DONE' : 'NOT DONE', s.assess);
+}
+const cxPic = (c, big) => c.avatar ? `<img class="cx-img" src="${esc(c.avatar)}" alt="" draggable="false">` : `<span class="cx-ini disp${big ? ' big' : ''}">${esc(initials(c.name))}</span>`;
+function cxFeed() {
+  const all = db.clients, list = cFilter === 'attn' ? all.filter(cxNeeds) : all, need = all.filter(cxNeeds).length;
+  const head = `<div class="cx-head"><div class="cx-hrow"><h1>Your Legends</h1><p class="soft small">${all.length} client${all.length === 1 ? '' : 's'} · ${need} need you</p></div>
+    <div class="chips" role="group" aria-label="Show">${[['all', 'All'], ['attn', 'Needs attention']].map(([k, n]) => `<button class="chip" type="button" data-cx="filter" data-k="${k}" aria-pressed="${cFilter === k}">${n}</button>`).join('')}</div></div>`;
+  if (!all.length) return `<div class="cx-feed">${head}<div class="cx-pad"><h2>No clients yet</h2><p class="soft" style="margin-top:8px">When someone taps Become a W Legend and finishes sign up, their card shows up here. Meanwhile, build your library and templates under Build.</p></div></div>`;
+  return `<div class="cx-feed">${head}${list.map(c => { const s = cxStatus(c); return `<article class="cx-card"><div class="cx-under" aria-hidden="true">Open profile</div>
+    <button class="cx-media" type="button" data-cx="open" data-id="${esc(c.id)}" aria-label="Open ${esc(c.name)}. Swipe right or tap.">${cxPic(c)}
+      <span class="cx-week disp">${s.week ? 'WEEK ' + s.week : 'NOT STARTED'}</span><span class="cx-swipe" aria-hidden="true">Swipe ${CX_NEXT}</span>
+      <span class="cx-cap"><span class="cx-name disp">${esc(c.name)}</span><span class="cx-prog">${esc(s.prog)}</span><span class="cx-flags">${cxFlags(s)}</span></span></button></article>`; }).join('') || '<p class="cx-pad soft">Everyone is on track.</p>'}
+    <p class="cx-end soft small">New clients land here when they finish sign up.</p></div>`;
+}
+function cxStats(c) {
+  const N = window.WLNX, n = N ? N.nutri(c) : null, mon = today().slice(0, 7), t = today();
+  const wts = byDate([...(c.metrics || []).filter(m => m.w).map(m => ({ d: m.d, w: +m.w })), ...((n && n.weights) || []).filter(m => m.w).map(m => ({ d: m.d, w: +m.w }))]);
+  const w = wts[0], w0 = wts[wts.length - 1], bfs = byDate((c.metrics || []).filter(m => m.bf)), lift = (c.prs || []).filter(p => p.u === 'lb').sort((a, b) => b.now - a.now)[0];
+  const month = (c.workouts || []).filter(x => String(x.d).startsWith(mon)).length, from = iso(new Date(pd(t).getTime() - 27 * 864e5)), last4 = (c.workouts || []).filter(x => x.d >= from && x.d <= t).length;
+  const per = c.program && c.program.published ? (c.program.days || []).length * 4 : 0, adh = per ? Math.min(100, Math.round(last4 / per * 100)) : null;
+  const ch = (a, b, u) => { const d = Math.round((a - b) * 10) / 10; return d === 0 ? 'steady' : Math.abs(d) + u + (d > 0 ? ' up' : ' down'); };
+  const S = [
+    [w ? Math.round(w.w) + ' LB' : 'TBD', 'Weight', w ? (wts.length > 1 ? ch(w.w, w0.w, ' lb') : 'start') : 'not logged yet'],
+    [bfs[0] ? bfs[0].bf + '%' : 'TBD', 'Body fat', bfs.length > 1 ? ch(bfs[0].bf, bfs[bfs.length - 1].bf, '%') : bfs[0] ? 'start' : 'after assessment'],
+    [lift ? lift.now + ' LB' : 'TBD', lift ? lift.lift : 'Top lift', lift ? (lift.now > lift.start ? (lift.now - lift.start) + ' lb up' : 'first record') : 'not tested'],
+    [c.assess && c.assess.last && c.assess.last.vo2 ? String(c.assess.last.vo2) : 'TBD', 'VO2 max', c.assess ? 'from the Skillrun' : 'not tested'],
+    [String(month), 'Sessions', 'this month'],
+    [adh == null ? 'TBD' : adh + '%', 'Adherence', adh == null ? 'no program yet' : 'last 4 weeks']];
+  return `<div class="cx-stats">${S.map(([v, k, d]) => `<div><strong class="disp">${esc(v)}</strong><span class="cx-k">${esc(k)}</span><span class="cx-d">${esc(d)}</span></div>`).join('')}</div>`;
+}
+const CX_TOOLS = c => { const s = cxStatus(c), q = c.intake || {}, f = first(c.name); return [
+  ['program', 'Program', s.week ? 'Week ' + s.week + ' of ' + s.weeks + ', edit or take back to draft' : c.program ? 'Draft waiting for your approval' : 'Build it from the intake or the assessment'],
+  ['assess', 'Assessment', c.assess ? 'Done ' + fdy(c.assess.last.d) + ', run a reassessment' : 'Not done yet, optional'],
+  ['intake', 'Intake answers', c.intake ? 'Everything ' + f + ' answered at sign up' : 'Not in yet'],
+  ['nutrition', 'Nutrition', 'Plan, targets and food log'],
+  ['week', 'Weekly note', 'Draft and send this week’s note'],
+  ['checkins', 'Check ins and messages', 'Readiness, habits and your thread'],
+  ['library', 'Video library', 'Videos for ' + f],
+  ['wearables', 'Wearables', 'Sleep, steps and heart rate'],
+  ['tpl', 'Workout templates', 'Give a saved workout to ' + f]]; };
+const CX_NAMES = { program: 'Program', assess: 'Assessment', intake: 'Intake answers', nutrition: 'Nutrition', week: 'Weekly note', checkins: 'Check ins and messages', library: 'Video library', wearables: 'Wearables', tpl: 'Workout templates', exlib: 'Exercise library', 'nutrition-lib': 'Recipes and supplements', events: 'Events', connect: 'Connect AI', live: 'Live session', log: 'Quick log' };
+function cxProfile(c) {
+  const s = cxStatus(c), q = c.intake || {}, goal = (GOALS.find(g => g[0] === q.goal) || [])[1], f = first(c.name);
+  const flags = [...((q.parq || []).some(Boolean) ? ['Health screen yes, get doctor clearance'] : []), ...(q.injuries || []).map(i => i + ' history'), ...(!q.consent?.voice ? ['No consent to record audio'] : [])];
+  const voice = !!q.consent?.voice, recent = byDate(c.workouts || []).slice(0, 3);
+  return `<div class="cx-prof"><div class="cx-hero">${cxPic(c, true)}
+      <button class="cx-ic cx-back" type="button" data-cx="back" aria-label="Back to clients">${CX_BACK}</button>
+      <button class="cx-photo" type="button" data-cx="photo">${c.avatar ? 'Change photo' : 'Add photo'}</button>
+      <div class="cx-cap"><span class="cx-eyebrow">${esc((s.week ? 'Week ' + s.week + ' of ' + s.weeks + ' · ' + c.program.name : s.prog).toUpperCase())}</span><h1 class="cx-name disp">${esc(c.name)}</h1>${goal || q.success ? `<p>${esc([goal, q.success].filter(Boolean).join('. '))}</p>` : ''}</div></div>
+    <div class="cx-pad"><button class="btn cx-see" type="button" id="asClient">See what they see</button>
+      <p class="soft small" style="margin-top:10px">${esc(c.email || '')}${c.since ? ' · Since ' + fdy(c.since) : ''} · Coach ${esc(c.trainer || COACH.name)}</p>
+      ${flags.length ? `<div class="cx-alerts">${flags.map(x => `<span class="flag${/clearance|consent/.test(x) ? ' hold' : ''}">${esc(x)}</span>`).join('')}</div>` : ''}</div>
+    ${cxStats(c)}
+    <div class="cx-flags cx-pad">${cxFlags(s)}</div>
+    <section class="cx-sec cx-log"><h2>Log today's session</h2><p class="soft small" style="margin:4px 0 12px">Talk it through or type it. It saves to ${esc(f)}'s profile.</p>
+      <div class="chips" role="group" aria-label="How to log"><button class="chip" type="button" data-cx="mode" data-m="live" aria-pressed="${tool === 'live'}">Voice</button><button class="chip" type="button" data-cx="mode" data-m="log" aria-pressed="${tool === 'log'}">Type</button></div>
+      <div class="cx-logbody">${tool === 'log' ? logTool(c) : liveTool(c)}</div>${tool === 'live' && !voice ? '' : ''}</section>
+    <section class="cx-sec"><h2>Sessions</h2>${recent.length ? recent.map(w => `<div class="cx-row"><small>${esc(fdy(w.d).toUpperCase())}${w.rpe ? ' · EFFORT ' + esc(w.rpe) : ''}</small><p><strong>${esc(w.t || 'Session')}</strong>${w.x ? '. ' + esc(String(w.x).slice(0, 160)) : ''}</p></div>`).join('') : '<p class="soft">No sessions logged yet.</p>'}</section>
+    <section class="cx-sec"><h2>${esc(f)}'s tools</h2>${CX_TOOLS(c).map(([k, t, d]) => `<button class="cx-line" type="button" data-cx="tool" data-t="${k}"><span><strong>${esc(t)}</strong><span class="soft small">${esc(d)}</span></span>${CX_NEXT}</button>`).join('')}</section></div>`;
+}
+const cxViews = () => ({ live: liveTool, assess: assessTool, program: programTool, log: logTool, intake: intakeTool, ...((window.WLX || {}).toolViews || {}) });
+function cxTool(c, back) {
+  const V = cxViews()[tool]; let body = '';
+  try { body = V ? V(c) : ''; } catch (e) { body = '<div class="card"><p>Pick a client first.</p></div>'; }
+  return `<div class="cx-bar"><button class="cx-ic" type="button" data-cx="toolback" aria-label="Back">${CX_BACK}</button><strong>${esc(CX_NAMES[tool] || tool)}${c && ctab === 'clients' ? ' · ' + esc(c.name) : ''}</strong><span style="width:44px"></span></div><div class="cx-toolbody">${body}</div>`;
+}
+const cxList = (title, rows, sub = '') => `<div class="cx-feed cx-menu"><div class="cx-head"><h1>${title}</h1>${sub}</div>${rows.map(([k, t, d, act]) => `<button class="cx-line big" type="button" data-cx="${act || 'go'}" data-t="${k}"><span><strong class="disp">${esc(t)}</strong><span class="soft small">${esc(d)}</span></span>${CX_NEXT}</button>`).join('')}</div>`;
+function coachView() {
+  const c = db.clients.find(x => x.id === coachClient);
+  if (ctab === 'clients') {
+    if (!cOpen || !c) return cxFeed();
+    return toolOpen ? cxTool(c) : cxProfile(c);
+  }
+  if (toolOpen) return cxTool(tool === 'tpl' || tool === 'exlib' || tool === 'nutrition-lib' || tool === 'events' || tool === 'connect' ? (c || null) : c);
+  if (ctab === 'build') {
+    if (cPick) return `<div class="cx-feed cx-menu"><div class="cx-bar"><button class="cx-ic" type="button" data-cx="unpick" aria-label="Back">${CX_BACK}</button><strong>Program builder · pick a client</strong><span style="width:44px"></span></div>${db.clients.map(x => `<button class="cx-line" type="button" data-cx="pickfor" data-id="${esc(x.id)}"><span><strong>${esc(x.name)}</strong><span class="soft small">${esc(cxStatus(x).prog)}</span></span>${CX_NEXT}</button>`).join('') || '<p class="cx-pad soft">No clients yet.</p>'}</div>`;
+    return cxList('Build', [['program', 'Program builder', 'Build and publish a client’s program', 'pick'], ['tpl', 'Workout templates', 'Saved workouts to reuse'], ['exlib', 'Exercise library', 'Every exercise, with video, and your uploads'], ['nutrition-lib', 'Recipes and supplements', 'The nutrition library']]);
+  }
+  if (ctab === 'inbox') return `<div class="cx-feed cx-menu"><div class="cx-head"><h1>Inbox</h1><p class="soft small">Messages waiting, check ins and nudges ready to send. Open a client to write their weekly note.</p></div><div id="cxTriage" class="cx-toolbody"></div></div>`;
+  return cxList('More', [['events', 'Events', 'Exclusive events and sign ups'], ['connect', 'Connect AI', 'Let Claude or Muse read clients and log sessions'], ['signout', 'Sign out', 'Coach ' + COACH.name, 'signout'], ...(SERVER ? [] : [['reset', 'Reset demo', 'Bring the sample clients back', 'resetdemo']])]);
+}
+function openClient(id, t) { coachClient = id; parsed = null; ctab = 'clients'; cOpen = true; const c = db.clients.find(x => x.id === id); toolOpen = !!t; tool = t || (c && c.intake && c.intake.consent && c.intake.consent.voice ? 'live' : 'log'); coachTabs(); render(); window.scrollTo(0, 0); }
+async function shrinkPhoto(file, max) {
+  const url = URL.createObjectURL(file);
+  try { const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
+    const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * s); cv.height = Math.round(img.naturalHeight * s);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', 0.8); } finally { URL.revokeObjectURL(url); }
+}
+/** Profile photo for a client, picked by the client or the coach. Stored small on the client's record. */
+function pickAvatar(c) {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+  i.onchange = async () => { const f = i.files && i.files[0]; if (!f || !c) return; try { c.avatar = await shrinkPhoto(f, 640); save(); render(); toast('Photo saved'); } catch (e) { toast('Could not read that photo. Try a JPG or PNG.'); } };
+  i.click();
+}
+/* swipe a client card right to open the client */
+(() => {
+  let sw = null;
+  const view = document.getElementById('view');
+  view.addEventListener('pointerdown', e => { const m = e.target.closest('.cx-media'); if (!m || e.button > 0) return; sw = { m, x: e.clientX, y: e.clientY, dx: 0, on: false }; });
+  view.addEventListener('pointermove', e => { if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if (!sw.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; } if (dx > 12) { sw.on = true; sw.m.style.transition = 'none'; } else return; }
+    sw.dx = Math.max(0, dx); sw.m.style.transform = 'translateX(' + sw.dx + 'px)'; });
+  const end = () => { if (!sw) return; const s = sw; sw = null; s.m.style.transition = 'transform .2s'; if (s.on && s.dx > 80) { s.m.dataset.swiped = '1'; s.m.style.transform = 'translateX(100%)'; setTimeout(() => openClient(s.m.dataset.id), 150); } else { s.m.style.transform = ''; if (s.on) s.m.dataset.swiped = '1'; } };
+  view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end);
+})();
 function liveTool(c) {
   if (!c.intake?.consent?.voice) return `<div class="card"><h3>Live session</h3><p style="margin-top:8px">${esc(first(c.name))} hasn't agreed to session recording. Use Quick log instead, or ask them to update their consent.</p></div>`;
   return `<div class="grid g2">
@@ -691,6 +801,23 @@ function intakeTool(c) {
 function t12(v) { const [h, m] = v.split(':').map(Number); return ((h % 12) || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); }
 $('#view').addEventListener('click', e => {
   const c = db.clients.find(c => c.id === coachClient), t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.cx) {
+    const k = t.dataset.cx, go = () => { render(); window.scrollTo(0, 0); };
+    if (k === 'open') { if (t.dataset.swiped) { delete t.dataset.swiped; return; } return openClient(t.dataset.id); }
+    if (k === 'filter') { cFilter = t.dataset.k; return render(); }
+    if (k === 'back') { if (rec) rec.stop(); cOpen = false; toolOpen = false; return go(); }
+    if (k === 'photo') return pickAvatar(c);
+    if (k === 'mode') { if (rec) rec.stop(); tool = t.dataset.m; return render(); }
+    if (k === 'tool') { tool = t.dataset.t; toolOpen = true; return go(); }
+    if (k === 'toolback') { toolOpen = false; if (ctab === 'clients') tool = c && c.intake && c.intake.consent && c.intake.consent.voice ? 'live' : 'log'; return go(); }
+    if (k === 'go') { tool = t.dataset.t; toolOpen = true; return go(); }
+    if (k === 'pick') { cPick = 'program'; return go(); }
+    if (k === 'unpick') { cPick = null; return go(); }
+    if (k === 'pickfor') { cPick = null; return openClient(t.dataset.id, 'program'); }
+    if (k === 'signout') return $('#signOut').click();
+    if (k === 'resetdemo' && !SERVER) { db = SEED(); save(); coachClient = null; cOpen = false; parsed = null; render(); return toast('Demo data reset'); }
+    return;
+  }
   if (t.closest('#pick')) { coachClient = t.dataset.id; parsed = null; return render(); }
   if (t.closest('#tools')) { tool = t.dataset.t; return render(); }
   if (t.id === 'asClient') { previewing = true; tab = 'train'; return enter(); }
