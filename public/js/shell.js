@@ -236,7 +236,7 @@ function homeView(c) {
 /* ---------- calling your coach: the LemonSlice video version of each coach (js/calls.js runs the call) ---------- */
 function callView(c) {
   const C = window.WLCALL, list = C ? C.coaches(c) : [];
-  return `<div class="ig-call"><header class="ig-pad ig-call-h"><h1>Call your coach</h1><p class="soft">Live video with the AI version of your coach. Ask about today's workout, your food, your form, anything.</p></header>
+  return `<div class="ig-call"><header class="ig-pad ig-call-h"><h1>Call your coach</h1><p class="soft">Live video with the AI version of Christian, Matt or Bam Bam. Ask about today's workout, your food, your form, anything.</p></header>
     ${list.map(k => `<article class="ig-post"><div class="ig-media"><img class="ig-cover" src="${esc(k.img)}" alt="${esc(k.name)}">${k.mine ? '<span class="ig-pill">Your coach</span>' : ''}
       <span class="ig-cap"><span class="disp">${esc(k.name)}</span><span class="ig-rx">${esc(k.focus || '')}</span></span></div>
       <div class="ig-pad" style="padding-top:12px">${k.ready ? `<button class="btn" type="button" data-call="${esc(k.id)}" style="width:100%">Call ${esc(k.first)}</button>` : `<p class="soft small">${esc(k.first)}'s video calls aren't switched on yet.</p>`}</div></article>`).join('')}

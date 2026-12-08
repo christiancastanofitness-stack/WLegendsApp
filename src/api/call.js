@@ -1,12 +1,12 @@
 /* POST /api/call/room {coach}: a signed in client starts a video call with the AI version of a coach.
    LemonSlice renders the coach in a Daily room, like Bam Bam. The coach picks each avatar's agent ID in the app
-   (shared "calls"). The key is the LEMONSLICE_API_KEY secret, or LEMONSLICE_API_KEY_MATT / _CHRISTIAN when that
+   (shared "calls"). The key is the LEMONSLICE_API_KEY secret, or LEMONSLICE_API_KEY_MATT / _CHRISTIAN / _BAMBAM when that
    coach's avatar lives in a different LemonSlice account. */
 import { json, body, fail, currentUser, deny } from './_lib.js';
 import { allowed } from './bambam.js';
 
 const LS = 'https://lemonslice.com/api';
-const COACHES = ['christian', 'matt'];
+const COACHES = ['christian', 'matt', 'bambam'];
 export async function room({ request, env }) {
   const u = await currentUser(request, env); if (!u) return deny();
   let b; try { b = await body(request, 2000); } catch (e) { return fail(e); }

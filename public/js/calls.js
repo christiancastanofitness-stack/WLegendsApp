@@ -7,12 +7,12 @@
 const W = () => window.WL, X = () => window.WLX, $id = id => document.getElementById(id), esc = v => W().esc(v);
 const DAILY = 'https://unpkg.com/@daily-co/daily-js@0.85.0', MAX = 15;
 const api = (p, o = {}) => fetch('/api/' + p, { cache: 'no-store', credentials: 'same-origin', ...o, headers: { 'content-type': 'application/json', ...(o.headers || {}) } });
-const LIST = [{ id: 'christian', name: 'Christian Castano', img: 'media/coach-christian.jpg', focus: 'Hypertrophy and functional strength' }, { id: 'matt', name: 'Matt Tralli', img: 'media/coach-matt.jpg', focus: 'Hybrid performance' }];
+const LIST = [{ id: 'christian', name: 'Christian Castano', img: 'media/coach-christian.jpg', focus: 'Hypertrophy and functional strength' }, { id: 'matt', name: 'Matt Tralli', img: 'media/coach-matt.jpg', focus: 'Hybrid performance' }, { id: 'bambam', name: 'Bam Bam', img: 'media/bambam-wave.webp', focus: 'The W Legends AI coach, any time', ai: true }];
 const first = n => String(n || '').split(/\s+/)[0];
 /** The coaches a client can call, their own coach first. */
 function coaches(c) {
   const cfg = (W().db.calls || {}), mine = c && c.trainer ? first(c.trainer).toLowerCase() : 'christian';
-  return LIST.map(k => ({ ...k, first: first(k.name), ready: !!(cfg[k.id] && cfg[k.id].agent), mine: k.id === mine })).sort((a, b) => b.mine - a.mine);
+  return LIST.map(k => ({ ...k, first: k.ai ? k.name : first(k.name), ready: !!(cfg[k.id] && cfg[k.id].agent), mine: k.id === mine })).sort((a, b) => (b.mine - a.mine) || (!!a.ai - !!b.ai));
 }
 let call = null, endT = 0, who = null, micOn = true;
 function loadDaily() {
@@ -58,7 +58,7 @@ async function start(id) {
 /** What the coach avatar hears first, so it knows who is calling and what they are on today. */
 function intro(c) {
   const p = c.program && c.program.published ? c.program : null, n = window.WLNX ? window.WLNX.nutri(c) : null;
-  const bits = [`Hi ${who.name.split(' ')[0]}, it's ${first(c.name)}.`];
+  const bits = [`Hi ${who.ai ? who.name : who.name.split(' ')[0]}, it's ${first(c.name)}.`];
   if (p) bits.push(`I'm on ${p.name}.`);
   const last = (c.workouts || []).slice().sort((a, b) => a.d < b.d ? 1 : -1)[0]; if (last) bits.push(`My last session was ${last.t}.`);
   if (n && n.plan) bits.push(`My targets are ${Math.round(n.plan.kcal)} calories and ${Math.round(n.plan.p)} grams of protein.`);
@@ -86,7 +86,7 @@ addEventListener('pagehide', teardown);
 /* ---------- the coach's settings: which LemonSlice agent is each coach ---------- */
 function settingsTool() {
   const cfg = W().db.calls || {};
-  return `<form class="card" data-wcf style="max-width:620px"><h3>Coach video calls</h3><p class="soft small" style="margin:6px 0 16px">Clients tap the phone on their bottom bar and pick a coach. Paste each coach's LemonSlice agent ID here. It starts with agent_ and it's in the address bar when you open that avatar on lemonslice.com. Leave one empty to switch that coach's calls off.</p>
+  return `<form class="card" data-wcf style="max-width:620px"><h3>Coach video calls</h3><p class="soft small" style="margin:6px 0 16px">Clients tap the phone on their bottom bar and pick a coach. Paste each coach's LemonSlice agent ID here. It starts with agent_ and it's in the address bar when you open that avatar on lemonslice.com. Leave one empty to switch that call off. Bam Bam's intake avatar only asks the sign up questions, so give him his own separate avatar for calls.</p>
     ${LIST.map(k => `<div class="field"><label for="wc_${k.id}">${esc(k.name)}, agent ID</label><input id="wc_${k.id}" value="${esc((cfg[k.id] || {}).agent || '')}" placeholder="agent_..." pattern="agent_[A-Za-z0-9]+" autocomplete="off" spellcheck="false"></div>`).join('')}
     <button class="btn" type="submit">Save</button></form>`;
 }
