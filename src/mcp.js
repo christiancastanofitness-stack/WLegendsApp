@@ -44,8 +44,13 @@ const rpc = (id, result) => ({ jsonrpc: '2.0', id, result }), rpcErr = (id, code
 export async function mcp(request, env, code) {
   if (request.method === 'GET' || request.method === 'DELETE') return new Response(null, { status: 405, headers: { allow: 'POST' } });
   if (request.method !== 'POST') return new Response(null, { status: 405 });
-  const bearer = (/^Bearer\s+(\S+)/i.exec(request.headers.get('authorization') || '') || [])[1];
-  const coach = await coachFromCode(env, code || bearer);
+  /* The code can come in the address, a ?key= on it, or any of the usual API key headers. Muse and other agents
+     put a pasted key in Authorization (with or without "Bearer"), X-API-Key or API-Key. If someone pasted the whole
+     connector address as the key, the code is pulled out of it. */
+  const url = new URL(request.url), h = n => request.headers.get(n) || '';
+  const found = [code, url.searchParams.get('key'), h('authorization'), h('x-api-key'), h('api-key'), h('x-wl-key')]
+    .map(v => (/wl_[a-f0-9]{48}/i.exec(String(v || '')) || [])[0]).find(Boolean);
+  const coach = await coachFromCode(env, found ? found.toLowerCase() : '');
   if (!coach || !isCoach(env, coach.email)) return Response.json(rpcErr(null, -32001, 'Unknown or revoked W Legends access code. Make a new one in the coach view under Connect AI.'), { status: 401 });
   let msg; try { msg = JSON.parse(await request.text()); } catch (e) { return Response.json(rpcErr(null, -32700, 'Parse error'), { status: 400 }); }
   const one = async m => {

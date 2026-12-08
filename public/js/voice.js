@@ -91,9 +91,12 @@ function connectTool() {
   return `<section class="card" id="caCard"><p class="soft small">Connect AI</p><h2 style="margin:6px 0 10px">Let Muse or Claude log for you</h2>
     <p style="max-width:70ch">Give your AI an access code and it can log sessions and post notes to your clients while you coach. Say it like: "Log for Sam: deadlift 3 by 5 at 225, knee caved on rep 4." It lands in Sam's training log from your account.</p>
     <form data-vbf="token" class="wb-key" style="margin-top:14px"><div class="field" style="margin:0"><label for="caLabel">Name this code</label><input id="caLabel" maxlength="40" required value="Muse"></div><button class="btn" type="submit">Create access code</button></form>
-    ${fresh ? `<div class="vb-code"><p class="small"><strong>Copy this now.</strong> It is shown once. Anyone with it can write to your clients' logs.</p><div class="vb-copy"><input id="caUrl" readonly value="${esc(fresh)}" aria-label="Connector address"><button class="btn" type="button" data-vb="copy">Copy</button></div>
-      <p class="small" style="margin-top:12px"><strong>Muse:</strong> tell Muse "Build a custom integration to the MCP server at" and paste the address. It is a remote MCP server over streamable HTTP, no other sign in needed.</p>
-      <p class="small" style="margin-top:6px"><strong>Claude:</strong> Settings, Connectors, Add custom connector, and paste the address.</p></div>` : ''}
+    ${fresh ? `<div class="vb-code"><p class="small"><strong>Copy these now.</strong> The key is shown once. Anyone with it can write to your clients' logs.</p>
+      ${[['caSrv', 'Server URL', fresh.server], ['caKey', 'API key', fresh.code]].map(([id, n, v]) => `<div class="field" style="margin:12px 0 0"><label for="${id}">${n}</label><div class="vb-copy"><input id="${id}" readonly value="${esc(v)}" spellcheck="false"><button class="btn" type="button" data-vb="copy" data-for="${id}">Copy</button></div></div>`).join('')}
+      <p class="small" style="margin-top:14px"><strong>Muse:</strong> start a new chat and send the message below. When Muse opens the secure credentials store, paste the <strong>Server URL</strong> in the URL box and the <strong>API key</strong> in the API key box. Don't paste the key into the chat.</p>
+      <div class="vb-copy" style="margin-top:8px"><textarea id="caMuse" readonly rows="6" style="width:100%">${esc(`Create a Custom Connector for the W Legends remote MCP server and connect to it:\n- Name: W Legends\n- Transport: remote streamable HTTP\n- URL: ${fresh.server}\n- Auth: API key sent as Authorization: Bearer <key>\nOpen the secure credentials store so I can enter the API key there, not in this chat. Then list its tools to confirm the connection works.`)}</textarea><button class="btn" type="button" data-vb="copy" data-for="caMuse">Copy</button></div>
+      <p class="small" style="margin-top:12px"><strong>Claude:</strong> Settings, Connectors, Add custom connector, and paste this address. The key is already in it.</p>
+      <div class="vb-copy" style="margin-top:8px"><input id="caUrl" readonly value="${esc(fresh.url)}" spellcheck="false" aria-label="Claude connector address"><button class="btn" type="button" data-vb="copy" data-for="caUrl">Copy</button></div></div>` : ''}
     <p class="soft small" style="margin:16px 0 6px">Your codes</p>${tokens === null ? '<p class="soft small">Loading.</p>' : tokens.length ? `<ul class="vb-learned">${tokens.map(t => `<li><span>${esc(t.label)} <span class="soft small">· made ${esc(String(t.created).slice(0, 10))}${t.last_used ? ', last used ' + esc(String(t.last_used).slice(0, 10)) : ', not used yet'}</span></span><button class="x-link" type="button" data-vb="revoke" data-id="${esc(t.id)}">Revoke</button></li>`).join('')}</ul>` : '<p class="soft small">None yet.</p>'}
     <p class="soft small" style="margin-top:14px">What an AI can do: list your clients, read a client's program and recent sessions, log a session, post a coach note. It cannot delete anything or change programs.</p></section>`;
 }
@@ -107,7 +110,7 @@ document.addEventListener('click', async e => {
   if (k === 'mode') { mode = b.dataset.k; draft = null; return R(); }
   if (k === 'rules') { showRules = !showRules; return R(); }
   if (k === 'forget') { const r = await api('ai/prefs', { method: 'PUT', body: JSON.stringify({ remove: [b.dataset.id] }) }); if (r.ok) { prefs = await r.json(); R(); } return; }
-  if (k === 'copy') { const i = $id('caUrl'); i.select(); try { await navigator.clipboard.writeText(i.value); W().toast('Copied'); } catch (x) { document.execCommand && document.execCommand('copy'); } return; }
+  if (k === 'copy') { const i = $id(b.dataset.for || 'caUrl'); i.select(); try { await navigator.clipboard.writeText(i.value); W().toast('Copied'); } catch (x) { document.execCommand && document.execCommand('copy'); } return; }
   if (k === 'revoke') { const r = await api('tokens', { method: 'DELETE', body: JSON.stringify({ id: b.dataset.id }) }); if (r.ok) { tokens = null; fresh = null; loadTokens(); W().toast('Code revoked'); } return; }
   if (!c) return;
   if (k === 'build') {
@@ -137,7 +140,7 @@ document.addEventListener('input', e => { if (e.target.id === 'vbText') text = e
 document.addEventListener('submit', async e => {
   const f = e.target.closest('form[data-vbf]'); if (!f || !on()) return; e.preventDefault();
   if (f.dataset.vbf === 'rules') { const r = await api('ai/prefs', { method: 'PUT', body: JSON.stringify({ rules: $id('vbRules').value }) }); if (r.ok) { prefs = await r.json(); W().toast('Rules saved'); W().render(); } else W().toast('Could not save. Try again.'); }
-  if (f.dataset.vbf === 'token') { const r = await api('tokens', { method: 'POST', body: JSON.stringify({ label: $id('caLabel').value.trim() }) }); const j = await r.json().catch(() => ({})); if (r.ok) { fresh = j.url; tokens = null; loadTokens(); W().render(); } else W().toast('Could not make a code. Try again.'); }
+  if (f.dataset.vbf === 'token') { const r = await api('tokens', { method: 'POST', body: JSON.stringify({ label: $id('caLabel').value.trim() }) }); const j = await r.json().catch(() => ({})); if (r.ok) { fresh = { url: j.url, code: j.code, server: j.url.replace(/\/mcp\/.*$/, '/mcp') }; tokens = null; loadTokens(); W().render(); } else W().toast('Could not make a code. Try again.'); }
 });
 
 /* ---------- register ---------- */
