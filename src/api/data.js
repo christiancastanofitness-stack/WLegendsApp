@@ -1,7 +1,7 @@
 /* Client records and the coach's shared data (events, photo wall, recipes, supplements).
    A client reads and writes only their own record. A coach reads every record and writes any of them. */
 import { json, deny, currentUser, body, fail } from './_lib.js';
-const SHARED = ['events', 'gallery', 'recipes', 'supps'];
+const SHARED = ['events', 'gallery', 'recipes', 'supps', 'calls'];
 const parse = t => { try { return JSON.parse(t); } catch (e) { return null; } };
 async function shared(env) { const { results } = await env.DB.prepare('SELECT k, data FROM shared').all(); const o = {}; for (const r of results) if (SHARED.includes(r.k)) o[r.k] = parse(r.data); return o; }
 export async function state({ request, env }) {

@@ -129,6 +129,7 @@ fieldset{border:0;padding:0;margin:0 0 18px}legend{font-size:13px;color:var(--so
 <script src="js/voice.js"></script>
 <script src="js/plan.js"></script>
 <script src="js/bambam.js"></script>
+<script src="js/calls.js"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -274,7 +275,7 @@ try { db = JSON.parse(localStorage.getItem(KEY)) || SEED(); } catch (e) { db = S
 /* Two ways to run. Opened as a file or inside Claude, it is the demo and saves in this browser.
    Served from the W Legends server, people have real accounts and everything saves to the server (see src/api). */
 let SERVER = false, me = null, sentC = {}, sentS = {}, syncT = 0, syncing = false, again = false;
-const SHARED = ['events', 'gallery', 'recipes', 'supps'];
+const SHARED = ['events', 'gallery', 'recipes', 'supps', 'calls'];
 const api = (path, o = {}) => fetch('/api/' + path, { cache: 'no-store', credentials: 'same-origin', ...o, headers: { 'content-type': 'application/json', ...(o.headers || {}) } });
 const save = () => { if (SERVER) { clearTimeout(syncT); syncT = setTimeout(sync, 600); return; } try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
 async function sync() {
@@ -678,7 +679,7 @@ const CX_TOOLS = c => { const s = cxStatus(c), q = c.intake || {}, f = first(c.n
   ['library', 'Video library', 'Videos for ' + f],
   ['wearables', 'Wearables', 'Sleep, steps and heart rate'],
   ['tpl', 'Workout templates', 'Give a saved workout to ' + f]]; };
-const CX_NAMES = { program: 'Program', assess: 'Assessment', intake: 'Intake answers', nutrition: 'Nutrition', week: 'Weekly note', checkins: 'Check ins and messages', library: 'Video library', wearables: 'Wearables', tpl: 'Workout templates', exlib: 'Exercise library', 'nutrition-lib': 'Recipes and supplements', events: 'Events', connect: 'Connect AI', live: 'Live session', log: 'Quick log' };
+const CX_NAMES = { program: 'Program', assess: 'Assessment', intake: 'Intake answers', nutrition: 'Nutrition', week: 'Weekly note', checkins: 'Check ins and messages', library: 'Video library', wearables: 'Wearables', tpl: 'Workout templates', exlib: 'Exercise library', 'nutrition-lib': 'Recipes and supplements', events: 'Events', calls: 'Coach video calls', connect: 'Connect AI', live: 'Live session', log: 'Quick log' };
 function cxProfile(c) {
   const s = cxStatus(c), q = c.intake || {}, goal = (GOALS.find(g => g[0] === q.goal) || [])[1], f = first(c.name);
   const flags = [...((q.parq || []).some(Boolean) ? ['Health screen yes, get doctor clearance'] : []), ...(q.injuries || []).map(i => i + ' history'), ...(!q.consent?.voice ? ['No consent to record audio'] : [])];
@@ -711,13 +712,13 @@ function coachView() {
     if (!cOpen || !c) return cxFeed();
     return toolOpen ? cxTool(c) : cxProfile(c);
   }
-  if (toolOpen) return cxTool(tool === 'tpl' || tool === 'exlib' || tool === 'nutrition-lib' || tool === 'events' || tool === 'connect' ? (c || null) : c);
+  if (toolOpen) return cxTool(tool === 'tpl' || tool === 'exlib' || tool === 'nutrition-lib' || tool === 'events' || tool === 'connect' || tool === 'calls' ? (c || null) : c);
   if (ctab === 'build') {
     if (cPick) return `<div class="cx-feed cx-menu"><div class="cx-bar"><button class="cx-ic" type="button" data-cx="unpick" aria-label="Back">${CX_BACK}</button><strong>Program builder · pick a client</strong><span style="width:44px"></span></div>${db.clients.map(x => `<button class="cx-line" type="button" data-cx="pickfor" data-id="${esc(x.id)}"><span><strong>${esc(x.name)}</strong><span class="soft small">${esc(cxStatus(x).prog)}</span></span>${CX_NEXT}</button>`).join('') || '<p class="cx-pad soft">No clients yet.</p>'}</div>`;
     return cxList('Build', [['program', 'Program builder', 'Build and publish a client’s program', 'pick'], ['tpl', 'Workout templates', 'Saved workouts to reuse'], ['exlib', 'Exercise library', 'Every exercise, with video, and your uploads'], ['nutrition-lib', 'Recipes and supplements', 'The nutrition library']]);
   }
   if (ctab === 'inbox') return `<div class="cx-feed cx-menu"><div class="cx-head"><h1>Inbox</h1><p class="soft small">Messages waiting, check ins and nudges ready to send. Open a client to write their weekly note.</p></div><div id="cxTriage" class="cx-toolbody"></div></div>`;
-  return cxList('More', [['events', 'Events', 'Exclusive events and sign ups'], ['connect', 'Connect AI', 'Let Claude or Muse read clients and log sessions'], ['signout', 'Sign out', 'Coach ' + COACH.name, 'signout'], ...(SERVER ? [] : [['reset', 'Reset demo', 'Bring the sample clients back', 'resetdemo']])]);
+  return cxList('More', [['calls', 'Coach video calls', 'The AI video version of each coach that clients can call'], ['events', 'Events', 'Exclusive events and sign ups'], ['connect', 'Connect AI', 'Let Claude or Muse read clients and log sessions'], ['signout', 'Sign out', 'Coach ' + COACH.name, 'signout'], ...(SERVER ? [] : [['reset', 'Reset demo', 'Bring the sample clients back', 'resetdemo']])]);
 }
 function openClient(id, t) { coachClient = id; parsed = null; ctab = 'clients'; cOpen = true; const c = db.clients.find(x => x.id === id); toolOpen = !!t; tool = t || (c && c.intake && c.intake.consent && c.intake.consent.voice ? 'live' : 'log'); coachTabs(); render(); window.scrollTo(0, 0); }
 async function shrinkPhoto(file, max) {

@@ -10,7 +10,7 @@ const AGENT = 'agent_d874611bef322294';
 const ipOf = request => request.headers.get('cf-connecting-ip') || 'unknown';
 
 /* a small per visitor limit, kept in the shared table, so a stranger can't run up the LemonSlice bill */
-async function allowed(env, key, max, windowMs) {
+export async function allowed(env, key, max, windowMs) {
   const k = 'rl:' + key, now = Date.now();
   const r = await env.DB.prepare('SELECT data FROM shared WHERE k = ?').bind(k).first();
   let s = { n: 0, t: now }; try { if (r) s = JSON.parse(r.data); } catch (e) {}
