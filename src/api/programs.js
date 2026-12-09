@@ -1,0 +1,103 @@
+/* Full training programs written by a coach's AI (Muse, Claude) through the MCP connector.
+   A program is weeks of 7 days; each training day is a workout in the app's own shape (see public/js/exercise-library.js),
+   so the coach builder, the client home and the full workout view show it like any other program.
+   Every exercise must be in the exercise library and have a demo video, or the write is refused.
+   Volume is the coach's call: no minimum or maximum on sets. */
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const key = n => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const parse = t => { try { return JSON.parse(t); } catch (e) { return null; } };
+export const first = n => String(n || '').trim().split(/\s+/)[0].toLowerCase();
+
+/** The exercise library as the app sees it: the built in list, the coaches' own exercises and renames, and which have a video. */
+export async function library(env) {
+  let base = [];
+  try { const r = await env.ASSETS.fetch(new Request('https://assets.local/js/exercise-data.js')); const t = await r.text(), m = /`([\s\S]*?)`/.exec(t);
+    base = (m ? m[1] : '').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('/*') && l.includes('|')).map(l => l.split('|')[0].trim()).filter(Boolean); } catch (e) {}
+  let L = {}; try { const o = env.MEDIA ? await env.MEDIA.get('data/library.json') : null; L = o ? parse(await o.text()) || {} : {}; } catch (e) {}
+  const vids = L.vids || {}, thumbs = L.thumbs || {}, edits = L.edits || {}, hidden = L.hidden || {}, out = [], seen = new Set();
+  const add = (id, name, custom) => { if (!id || seen.has(id) || hidden[id]) return; seen.add(id); const nm = String((!custom && edits[id] && edits[id].name) || name);
+    out.push({ id, name: nm, k: key(nm), video: !!vids[id], thumb: !!thumbs[id] }); };
+  (L.custom || []).forEach(c => add(c.id || key(c.name || c.n), c.name || c.n, true)); base.forEach(n => add(key(n), n, false));
+  return out;
+}
+/** Find one library exercise for a name: exact first, then a unique match on all the words. */
+export function resolve(lib, name) {
+  const q = key(name); if (!q) return { err: 'An exercise has no name.' };
+  const hit = lib.find(x => x.id === q || x.k === q); if (hit) return { x: hit };
+  const words = q.split('-'), part = lib.filter(x => words.every(w => x.k.split('-').includes(w)));
+  if (part.length === 1) return { x: part[0] };
+  const near = lib.map(x => ({ x, s: words.filter(w => x.k.includes(w)).length })).filter(o => o.s).sort((a, b) => b.s - a.s).slice(0, 5).map(o => o.x.name);
+  return { err: `"${name}" is not in the exercise library${near.length ? '. Closest: ' + near.join(', ') : ''}.` };
+}
+/* "5", "8 to 10", "45 s", "1:30", "500 m", "3 km", "45 cal" into the app's set row */
+function setOf(reps) {
+  const s = String(reps == null ? '' : reps).trim().toLowerCase();
+  let m;
+  if ((m = /^(\d+):(\d{2})$/.exec(s))) return { kind: 'time', v: String(+m[1] * 60 + +m[2]) };
+  if ((m = /^(\d+(?:\.\d+)?)\s*(s|sec|secs|second|seconds)$/.exec(s))) return { kind: 'time', v: String(Math.round(+m[1])) };
+  if ((m = /^(\d+(?:\.\d+)?)\s*(min|mins|minute|minutes)$/.exec(s))) return { kind: 'time', v: String(Math.round(+m[1] * 60)) };
+  if ((m = /^(\d+(?:\.\d+)?)\s*km$/.exec(s))) return { kind: 'dist', v: String(Math.round(+m[1] * 1000)) };
+  if ((m = /^(\d+(?:\.\d+)?)\s*m$/.exec(s))) return { kind: 'dist', v: String(Math.round(+m[1])) };
+  return { kind: 'reps', v: String(reps == null ? '' : reps).trim().slice(0, 20) };
+}
+/* "225 lb", "20 kg", 135, "bodyweight", "RPE 8": a weight in lb for the set rows, and words for the note when it isn't a weight */
+function loadOf(load, unit) {
+  if (load == null || load === '') return { w: '', text: '' };
+  const s = String(load).trim(), m = /^(\d+(?:\.\d+)?)\s*(lb|lbs|kg|kgs)?$/i.exec(s);
+  if (!m) return { w: '', text: s.slice(0, 40) };
+  const u = (m[2] || unit || 'lb').toLowerCase().startsWith('kg') ? 'kg' : 'lb', n = +m[1];
+  return u === 'kg' ? { w: Math.round(n * 2.20462 * 2) / 2, text: n + ' kg' } : { w: n, text: '' };
+}
+const fmt = s => s.kind === 'time' ? (+s.v >= 60 && +s.v % 60 === 0 ? +s.v / 60 + ' min' : s.v + ' s') : s.kind === 'dist' ? (+s.v >= 1000 && +s.v % 1000 === 0 ? +s.v / 1000 + ' km' : s.v + ' m') : String(s.v);
+const rxOf = sets => sets.length ? (sets.length === 1 && sets[0].kind !== 'reps' ? fmt(sets[0]) : sets.length + ' x ' + fmt(sets[0])) : '';
+
+/** Check one day and turn it into the app's workout. Errors are collected, not thrown, so the AI can fix them all at once. */
+function buildDay(lib, d, where, errs) {
+  const day = DAYS.find(n => n.toLowerCase() === String(d && d.day || '').trim().toLowerCase());
+  if (!day) { errs.push(`${where}: "day" must be one of ${DAYS.join(', ')}.`); return null; }
+  const at = `${where}, ${day}`, list = Array.isArray(d.exercises) ? d.exercises : [];
+  if (d.rest) { if (list.length) errs.push(`${at} is marked rest but has exercises. Pick one.`); return { day, rest: true }; }
+  if (!list.length) { errs.push(`${at} has no exercises. Add at least one, or set "rest": true.`); return null; }
+  const groups = {}, gmap = {}, items = [];
+  list.forEach((e, i) => {
+    const r = resolve(lib, e && e.exercise); if (r.err) { errs.push(`${at}, exercise ${i + 1}: ${r.err}`); return; }
+    if (!r.x.video) { errs.push(`${at}, exercise ${i + 1}: ${r.x.name} has no demo video in the library. Upload its clip in the coach view (Build, Exercise library) and try again.`); return; }
+    let g = null; const gk = e.group != null && e.group !== '' ? String(e.group) : '';
+    const cfg = gk && d.groups && d.groups[gk] || {}, rounds = Math.max(1, Math.min(50, +cfg.rounds || 0));
+    if (gk) { g = gmap[gk] || (gmap[gk] = uid('g')); groups[g] = { rounds: rounds || 3, rest: Math.max(0, Math.min(900, +cfg.rest_seconds || 60)) }; }
+    const n = Math.max(1, Math.min(50, Math.round(+e.sets || (gk && rounds) || 1))), L = loadOf(e.load, e.unit), rest = e.rest_seconds === '' || e.rest_seconds == null ? '' : Math.max(0, Math.min(900, Math.round(+e.rest_seconds) || 0));
+    const reps = Array.isArray(e.reps) ? e.reps : Array.from({ length: n }, () => e.reps);
+    const sets = reps.slice(0, 50).map(v => ({ ...setOf(v), w: L.w, rest }));
+    const note = [L.text, String(e.note || '').trim()].filter(Boolean).join('. ').slice(0, 300);
+    items.push({ id: uid('x'), exId: r.x.id, ex: r.x.name, sets, group: g, section: null, note, rpe: e.rpe ? Math.max(1, Math.min(10, +e.rpe)) : '', tempo: String(e.tempo || '').slice(0, 12), rx: rxOf(sets) });
+  });
+  const title = String(d.title || day).trim().slice(0, 60);
+  return { day, rest: false, w: { id: uid('w'), n: day, day, name: title, t: title, note: String(d.note || '').slice(0, 300), mins: +d.minutes || '', sections: [], groups, items } };
+}
+/** Validate a whole program. Returns { plan, counts } or { errs }. */
+export function buildProgram(lib, p) {
+  const errs = [], plan = [], counts = [];
+  if (!p || typeof p !== 'object') return { errs: ['Send the program as a JSON object.'] };
+  const name = String(p.name || '').trim(); if (!name) errs.push('The program needs a "name".');
+  const weeks = Array.isArray(p.weeks) ? p.weeks : []; if (!weeks.length) errs.push('Add "weeks": a list of weeks, each with "days".');
+  if (weeks.length > 52) errs.push('A program can have up to 52 weeks.');
+  weeks.slice(0, 52).forEach((wk, wi) => {
+    const where = 'Week ' + (wi + 1), days = Array.isArray(wk && wk.days) ? wk.days : [], got = {};
+    days.forEach(d => { const b = buildDay(lib, d, where, errs); if (b) { if (got[b.day]) errs.push(`${where}: ${b.day} is in there twice.`); got[b.day] = b; } });
+    DAYS.forEach(n => { if (!got[n] && !errs.some(e => e.startsWith(where + ', ' + n))) errs.push(`${where}: ${n} is missing. Add it, or add it with "rest": true.`); });
+    plan.push(DAYS.filter(n => got[n] && !got[n].rest).map(n => got[n].w));
+    counts.push(DAYS.map(n => got[n] ? (got[n].rest ? n + ' rest' : `${n} ${got[n].w.items.reduce((a, it) => a + it.sets.length, 0)} sets`) : n + ' ?').join(', '));
+  });
+  return errs.length ? { errs } : { name: name.slice(0, 60), note: String(p.note || '').slice(0, 500), plan, counts };
+}
+/** Read a program back as JSON in the same shape create_program takes. */
+export function toJson(prog) {
+  const plan = (prog.plan || [prog.days || []]).map((d, i) => i === (prog.week || 1) - 1 && prog.days ? prog.days : d);
+  return { name: prog.name, note: prog.note || '', weeks: plan.map(days => ({ days: DAYS.map(n => { const w = days.find(d => (d.day || d.n) === n); if (!w) return { day: n, rest: true };
+    const gk = {}; let gi = 0; const groups = {};
+    const exercises = (w.items || []).map(it => { let group; if (it.group) { group = gk[it.group] || (gk[it.group] = String.fromCharCode(65 + gi++)); const g = (w.groups || {})[it.group] || {}; groups[group] = { rounds: g.rounds, rest_seconds: g.rest }; }
+      const s = it.sets || [], s0 = s[0] || {}; return { exercise: it.ex, sets: s.length, reps: s.every(x => x.v === s0.v && x.kind === s0.kind) ? fmt(s0) : s.map(fmt), load: s0.w === '' || s0.w == null ? undefined : s0.w + ' lb', rest_seconds: s0.rest === '' ? undefined : s0.rest, note: it.note || undefined, group }; });
+    return { day: n, title: w.name || w.t, note: w.note || undefined, groups: Object.keys(groups).length ? groups : undefined, exercises }; }) })) };
+}
+export const DAYS_ALL = DAYS;

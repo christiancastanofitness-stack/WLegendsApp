@@ -20,6 +20,8 @@ export async function putClient({ request, env, params }) {
   /* keep what an AI logged (src "ai") even if a screen with an older copy saves over it */
   const old = await env.DB.prepare('SELECT data FROM clients WHERE id = ?').bind(id).first(), prev = old ? parse(old.data) : null;
   if (prev) for (const k of ['workouts', 'notes']) { const have = new Set((rec[k] || []).map(x => x && x.id).filter(Boolean)), gone = new Set(rec.aiGone || []); for (const x of prev[k] || []) if (x && x.src === 'ai' && !have.has(x.id) && !gone.has(x.id)) (rec[k] = rec[k] || []).push(x); }
+  /* a program the coach's AI put on the account wins over a screen that loaded before it arrived */
+  if (prev && prev.program && prev.program.aiAt && String(rec.aiSeen || '') < prev.program.aiAt && (!rec.program || rec.program.aiAt !== prev.program.aiAt)) { rec.program = prev.program; }
   await env.DB.prepare('INSERT INTO clients (id, data, updated) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated = excluded.updated').bind(id, JSON.stringify(rec), new Date().toISOString()).run();
   return json({ ok: true });
 }

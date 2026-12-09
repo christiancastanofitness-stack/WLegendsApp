@@ -294,6 +294,11 @@ async function sync() {
 function load(st) {
   me = st.me; const lib = db && db.lib;
   db = { clients: st.clients || (st.client ? [st.client] : []), ...(st.shared || {}) }; if (lib) db.lib = lib;
+  db.clients.forEach(c => { const p = c.program; if (!p) return;
+    /* remember which AI written program this screen has seen, so the server knows this copy is current */
+    if (p.aiAt) c.aiSeen = p.aiAt;
+    /* programs with several weeks: show this week's days */
+    if (Array.isArray(p.plan) && p.plan.length > 1 && p.start) { const wk = Math.max(1, Math.min(p.plan.length, Math.floor((pd(today()) - pd(p.start)) / 6048e5) + 1)); if (p.week !== wk) { p.week = wk; p.days = JSON.parse(JSON.stringify(p.plan[wk - 1])); } } });
   sentC = {}; db.clients.forEach(c => { sentC[c.id] = JSON.stringify(c); }); sentS = {}; SHARED.forEach(k => { sentS[k] = JSON.stringify(db[k] ?? null); });
   if (me.role === 'coach') { COACH.name = me.name; COACH.email = me.email; }
 }

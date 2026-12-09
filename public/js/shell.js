@@ -255,11 +255,11 @@ function panel(c) {
 function workoutPane(c) {
   const day = todayDay(c), i = selIx(c);
   if (!day) return `<div class="ig-pad ig-empty"><h2>Your program is on the way</h2><p>Your coach is building it. Explore the exercise library in Search while you wait.</p></div>`;
-  return `<div class="ig-pad ig-hero"><p class="soft small">${esc(day.n || '')} · ${(day.items || []).length} exercises</p><h1>${esc(day.t)}</h1></div>
-    ${(day.items || []).map((it, k) => { const x = D().byName(it.ex); return `<article class="ig-post">
-      ${x && x.videoUrl ? `<button class="ig-media" type="button" data-ig="open" data-id="${esc(x.id)}" aria-label="Open ${esc(it.ex)}">${vid(x)}<span class="ig-num">${k + 1}</span><span class="ig-cap"><span class="disp">${esc(it.ex)}</span><span class="ig-rx">${esc(it.rx || '')}</span></span></button>`
-        : `<div class="ig-noclip"><span class="ig-num" style="position:static">${k + 1}</span><span class="disp">${esc(it.ex)}</span><span class="ig-rx">${esc(it.rx || '')}</span></div>`}
-      ${x ? `<p class="ig-text">${esc(capOf(x))}</p>` : ''}</article>`; }).join('')}
+  return `<div class="ig-pad ig-hero"><p class="soft small">${esc(day.n || '')} · ${(day.items || []).length} exercises</p><h1>${esc(day.t)}</h1>${day.note ? `<p style="margin-top:8px">${esc(day.note)}</p>` : ''}</div>
+    ${(day.items || []).map((it, k) => { const x = D().byName(it.ex), s0 = (it.sets || [])[0] || {}, rest = +s0.rest, rx = [it.rx, s0.w ? s0.w + ' lb' : '', rest ? 'rest ' + (rest >= 60 ? Math.floor(rest / 60) + ':' + String(rest % 60).padStart(2, '0') : rest + ' s') : ''].filter(Boolean).join(' · '); return `<article class="ig-post">
+      ${x && x.videoUrl ? `<button class="ig-media" type="button" data-ig="open" data-id="${esc(x.id)}" aria-label="Open ${esc(it.ex)}">${vid(x)}<span class="ig-num">${k + 1}</span><span class="ig-cap"><span class="disp">${esc(it.ex)}</span><span class="ig-rx">${esc(rx)}</span></span></button>`
+        : `<div class="ig-noclip"><span class="ig-num" style="position:static">${k + 1}</span><span class="disp">${esc(it.ex)}</span><span class="ig-rx">${esc(rx)}</span></div>`}
+      ${it.note ? `<p class="ig-text"><strong>Coach:</strong> ${esc(it.note)}</p>` : ''}${x ? `<p class="ig-text">${esc(capOf(x))}</p>` : ''}</article>`; }).join('')}
     <div class="ig-stick"><button class="btn" type="button" data-ig="start" data-i="${i}">Start workout</button></div>`;
 }
 let recipe = null;
