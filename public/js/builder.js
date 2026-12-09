@@ -27,9 +27,11 @@ const filters = (S, p) => `<div class="wb-filters"><input type="search" id="${p}
   <select id="${p}P" aria-label="Movement pattern"><option value="Any">Any movement</option>${opts(D.PATTERNS, S.pattern)}</select><button class="chip" type="button" data-wb="favf" data-p="${p}" aria-pressed="${S.fav}">Favorites</button></div>`;
 const meta = x => [D.MUSCLES[x.muscle], D.GEAR[x.equipment], D.PATTERNS[x.pattern], cap(x.difficulty)].filter(Boolean).join(' · ');
 const thumb = x => x && x.thumbUrl ? `<img class="wb-thumb" src="${esc(x.thumbUrl)}" alt="" loading="lazy">` : `<span class="wb-thumb wb-nothumb" aria-hidden="true">${x && x.videoUrl ? 'Video' : ''}</span>`;
+/* every exercise without its own demo plays this until the real one is filmed and uploaded */
+const SOON = 'media/video-coming-soon.mp4';
 const more = (n, cap2) => n > cap2 ? `<p class="soft small" style="padding:10px 0">Showing ${cap2} of ${n}. Search or filter to narrow it down.</p>` : '';
 function watch(x) {
-  if (!x || !x.videoUrl) return; if (!isFile(x.videoUrl)) return window.open(x.videoUrl, '_blank', 'noopener');
+  if (!x) return; if (!x.videoUrl) x = { ...x, videoUrl: SOON }; else if (!isFile(x.videoUrl)) return window.open(x.videoUrl, '_blank', 'noopener');
   document.querySelectorAll('.ev-box').forEach(b => b.remove());
   const box = document.createElement('div'); box.className = 'ev-box'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', x.name + ' demo');
   box.innerHTML = `<video src="${esc(x.videoUrl)}" controls playsinline loop></video><div class="ev-box-bar"><span class="small"><strong>${esc(x.name)}</strong>${x.cues ? ' · ' + esc(x.cues) : ''}</span><span class="x-cta"><button class="btn" type="button" data-ev="close">Close</button></span></div>`;
@@ -333,5 +335,5 @@ const prevAfter = X.after;
 X.after = (tab, c) => { prevAfter(tab, c); if (tab !== 'coach') closeBox(); };
 D.onChange(() => { if (document.querySelector('.wb-lib, .wb-ed, .wb-day, .wb-trow, .tr-session')) W().render(); });
 const lookup = name => D.byName(name);
-window.WLB = { video(name) { const x = lookup(name); return x && x.videoUrl ? (isFile(x.videoUrl) ? { src: x.videoUrl } : { link: x.videoUrl }) : null; }, cues(name) { const x = lookup(name); return x ? x.cues : ''; } };
+window.WLB = { video(name) { const x = lookup(name); return x && x.videoUrl ? (isFile(x.videoUrl) ? { src: x.videoUrl } : { link: x.videoUrl }) : { src: SOON, soon: true }; }, cues(name) { const x = lookup(name); return x ? x.cues : ''; } };
 })();

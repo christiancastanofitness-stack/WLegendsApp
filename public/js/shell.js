@@ -42,12 +42,15 @@ const tagOf = x => [D().MUSCLES[x.muscle], D().GEAR[x.equipment]].filter(Boolean
 let openId = null, q = '', fg = 'muscle', filt = { muscle: '', equipment: '', pattern: '' };
 
 /* ---------- pieces ---------- */
+/* an exercise without its own demo plays the video coming soon clip */
+const SOON = { videoUrl: 'media/video-coming-soon.mp4', thumbUrl: 'media/video-coming-soon.jpg' };
+const showV = (x, name) => x && x.videoUrl ? x : { ...(x || { id: '', name: name || '' }), ...SOON, soon: true };
 const vid = (x, cls = '') => `<video class="${cls}" data-v data-src="${esc(x.videoUrl)}" ${x.thumbUrl ? `poster="${esc(x.thumbUrl)}"` : ''} muted loop playsinline preload="none"></video>`;
 const saveBtn = (c, id, name) => { const s = !!saved(c)[id]; return `<button class="ig-ic" type="button" data-ig="save" data-id="${esc(id)}" aria-pressed="${s}" aria-label="${s ? 'Remove' : 'Save'} ${esc(name)}">${svg('save', s)}</button>`; };
 function sheet(c) {
   const x = openId && D().exercise(openId); if (!x) return '';
   return `<div class="ig-sheet" role="dialog" aria-modal="true" aria-label="${esc(x.name)}"><div class="ig-sheet-in">
-    <div class="ig-media ig-big">${x.videoUrl ? vid(x, 'ig-now') : ''}<button class="ig-ic ig-close" type="button" data-ig="close" aria-label="Close">${svg('x')}</button></div>
+    <div class="ig-media ig-big">${vid(showV(x), 'ig-now')}<button class="ig-ic ig-close" type="button" data-ig="close" aria-label="Close">${svg('x')}</button></div>
     <div class="ig-pad"><p class="soft small">${esc(tagOf(x))}${x.pattern ? ' · ' + esc(D().PATTERNS[x.pattern] || '') : ''}</p><h2 style="margin:6px 0 4px">${esc(x.name)}</h2><p><strong>${esc(rxOf(c, x))}</strong>${rxIn(c, x.name) ? ' · in your program' : ''}</p>
       ${x.cues || CUE[x.pattern] ? `<h3 style="margin-top:18px">Coaching cues</h3><p style="white-space:pre-line">${esc(x.cues || CUE[x.pattern])}</p>` : ''}${x.mistakes ? `<h3 style="margin-top:18px">Common mistakes</h3><p style="white-space:pre-line">${esc(x.mistakes)}</p>` : ''}
       <div class="x-cta" style="margin-top:20px"><button class="btn" type="button" data-ig="save" data-id="${esc(x.id)}" aria-pressed="${!!saved(c)[x.id]}">${saved(c)[x.id] ? 'Saved' : 'Save'}</button><button class="btn ghost" type="button" data-ig="ask" data-id="${esc(x.id)}">Ask your coach</button></div></div></div></div>`;
@@ -257,8 +260,8 @@ function workoutPane(c) {
   if (!day) return `<div class="ig-pad ig-empty"><h2>Your program is on the way</h2><p>Your coach is building it. Explore the exercise library in Search while you wait.</p></div>`;
   return `<div class="ig-pad ig-hero"><p class="soft small">${esc(day.n || '')} · ${(day.items || []).length} exercises</p><h1>${esc(day.t)}</h1>${day.note ? `<p style="margin-top:8px">${esc(day.note)}</p>` : ''}</div>
     ${(day.items || []).map((it, k) => { const x = D().byName(it.ex), s0 = (it.sets || [])[0] || {}, rest = +s0.rest, rx = [it.rx, s0.w ? s0.w + ' lb' : '', rest ? 'rest ' + (rest >= 60 ? Math.floor(rest / 60) + ':' + String(rest % 60).padStart(2, '0') : rest + ' s') : ''].filter(Boolean).join(' · '); return `<article class="ig-post">
-      ${x && x.videoUrl ? `<button class="ig-media" type="button" data-ig="open" data-id="${esc(x.id)}" aria-label="Open ${esc(it.ex)}">${vid(x)}<span class="ig-num">${k + 1}</span><span class="ig-cap"><span class="disp">${esc(it.ex)}</span><span class="ig-rx">${esc(rx)}</span></span></button>`
-        : `<div class="ig-noclip"><span class="ig-num" style="position:static">${k + 1}</span><span class="disp">${esc(it.ex)}</span><span class="ig-rx">${esc(rx)}</span></div>`}
+      ${x ? `<button class="ig-media" type="button" data-ig="open" data-id="${esc(x.id)}" aria-label="Open ${esc(it.ex)}">${vid(showV(x))}<span class="ig-num">${k + 1}</span><span class="ig-cap"><span class="disp">${esc(it.ex)}</span><span class="ig-rx">${esc(rx)}</span></span></button>`
+        : `<div class="ig-media" style="cursor:default">${vid(showV(null, it.ex))}<span class="ig-num">${k + 1}</span><span class="ig-cap"><span class="disp">${esc(it.ex)}</span><span class="ig-rx">${esc(rx)}</span></span></div>`}
       ${it.note ? `<p class="ig-text"><strong>Coach:</strong> ${esc(it.note)}</p>` : ''}${x ? `<p class="ig-text">${esc(capOf(x))}</p>` : ''}</article>`; }).join('')}
     <div class="ig-stick"><button class="btn" type="button" data-ig="start" data-i="${i}">Start workout</button></div>`;
 }

@@ -1,7 +1,7 @@
 /* Full training programs written by a coach's AI (Muse, Claude) through the MCP connector.
    A program is weeks of 7 days; each training day is a workout in the app's own shape (see public/js/exercise-library.js),
    so the coach builder, the client home and the full workout view show it like any other program.
-   Every exercise must be in the exercise library and have a demo video, or the write is refused.
+   Every exercise must be in the exercise library (add_exercise adds new ones). One without its own demo plays the video coming soon clip until it is filmed.
    Volume is the coach's call: no minimum or maximum on sets. */
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const key = n => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -28,7 +28,7 @@ export function resolve(lib, name) {
   const words = q.split('-'), part = lib.filter(x => words.every(w => x.k.split('-').includes(w)));
   if (part.length === 1) return { x: part[0] };
   const near = lib.map(x => ({ x, s: words.filter(w => x.k.includes(w)).length })).filter(o => o.s).sort((a, b) => b.s - a.s).slice(0, 5).map(o => o.x.name);
-  return { err: `"${name}" is not in the exercise library${near.length ? '. Closest: ' + near.join(', ') : ''}.` };
+  return { err: `"${name}" is not in the exercise library${near.length ? '. Closest: ' + near.join(', ') : ''}. Use one of those, or add it with add_exercise first.` };
 }
 /* "5", "8 to 10", "45 s", "1:30", "500 m", "3 km", "45 cal" into the app's set row */
 function setOf(reps) {
@@ -53,7 +53,7 @@ const fmt = s => s.kind === 'time' ? (+s.v >= 60 && +s.v % 60 === 0 ? +s.v / 60 
 const rxOf = sets => sets.length ? (sets.length === 1 && sets[0].kind !== 'reps' ? fmt(sets[0]) : sets.length + ' x ' + fmt(sets[0])) : '';
 
 /** Check one day and turn it into the app's workout. Errors are collected, not thrown, so the AI can fix them all at once. */
-function buildDay(lib, d, where, errs) {
+function buildDay(lib, d, where, errs, soon) {
   const day = DAYS.find(n => n.toLowerCase() === String(d && d.day || '').trim().toLowerCase());
   if (!day) { errs.push(`${where}: "day" must be one of ${DAYS.join(', ')}.`); return null; }
   const at = `${where}, ${day}`, list = Array.isArray(d.exercises) ? d.exercises : [];
@@ -62,7 +62,7 @@ function buildDay(lib, d, where, errs) {
   const groups = {}, gmap = {}, items = [];
   list.forEach((e, i) => {
     const r = resolve(lib, e && e.exercise); if (r.err) { errs.push(`${at}, exercise ${i + 1}: ${r.err}`); return; }
-    if (!r.x.video) { errs.push(`${at}, exercise ${i + 1}: ${r.x.name} has no demo video in the library. Upload its clip in the coach view (Build, Exercise library) and try again.`); return; }
+    if (!r.x.video && soon) soon.add(r.x.name);
     let g = null; const gk = e.group != null && e.group !== '' ? String(e.group) : '';
     const cfg = gk && d.groups && d.groups[gk] || {}, rounds = Math.max(1, Math.min(50, +cfg.rounds || 0));
     if (gk) { g = gmap[gk] || (gmap[gk] = uid('g')); groups[g] = { rounds: rounds || 3, rest: Math.max(0, Math.min(900, +cfg.rest_seconds || 60)) }; }
@@ -77,19 +77,19 @@ function buildDay(lib, d, where, errs) {
 }
 /** Validate a whole program. Returns { plan, counts } or { errs }. */
 export function buildProgram(lib, p) {
-  const errs = [], plan = [], counts = [];
+  const errs = [], plan = [], counts = [], soon = new Set();
   if (!p || typeof p !== 'object') return { errs: ['Send the program as a JSON object.'] };
   const name = String(p.name || '').trim(); if (!name) errs.push('The program needs a "name".');
   const weeks = Array.isArray(p.weeks) ? p.weeks : []; if (!weeks.length) errs.push('Add "weeks": a list of weeks, each with "days".');
   if (weeks.length > 52) errs.push('A program can have up to 52 weeks.');
   weeks.slice(0, 52).forEach((wk, wi) => {
     const where = 'Week ' + (wi + 1), days = Array.isArray(wk && wk.days) ? wk.days : [], got = {};
-    days.forEach(d => { const b = buildDay(lib, d, where, errs); if (b) { if (got[b.day]) errs.push(`${where}: ${b.day} is in there twice.`); got[b.day] = b; } });
+    days.forEach(d => { const b = buildDay(lib, d, where, errs, soon); if (b) { if (got[b.day]) errs.push(`${where}: ${b.day} is in there twice.`); got[b.day] = b; } });
     DAYS.forEach(n => { if (!got[n] && !errs.some(e => e.startsWith(where + ', ' + n))) errs.push(`${where}: ${n} is missing. Add it, or add it with "rest": true.`); });
     plan.push(DAYS.filter(n => got[n] && !got[n].rest).map(n => got[n].w));
     counts.push(DAYS.map(n => got[n] ? (got[n].rest ? n + ' rest' : `${n} ${got[n].w.items.reduce((a, it) => a + it.sets.length, 0)} sets`) : n + ' ?').join(', '));
   });
-  return errs.length ? { errs } : { name: name.slice(0, 60), note: String(p.note || '').slice(0, 500), plan, counts };
+  return errs.length ? { errs } : { name: name.slice(0, 60), note: String(p.note || '').slice(0, 500), plan, counts, soon: [...soon] };
 }
 /** Read a program back as JSON in the same shape create_program takes. */
 export function toJson(prog) {
@@ -101,3 +101,23 @@ export function toJson(prog) {
     return { day: n, title: w.name || w.t, note: w.note || undefined, groups: Object.keys(groups).length ? groups : undefined, exercises }; }) })) };
 }
 export const DAYS_ALL = DAYS;
+
+const MUSCLE = { legs: 'L', 'glutes and hamstrings': 'G', glutes: 'G', hamstrings: 'G', chest: 'C', back: 'B', shoulders: 'S', arms: 'A', core: 'K', 'full body': 'P', conditioning: 'X', mobility: 'M' };
+const GEAR = { barbell: 'bb', dumbbell: 'db', kettlebell: 'kb', cable: 'cb', machine: 'mc', landmine: 'lm', bodyweight: 'bw', bands: 'bd', sled: 'sl', rower: 'rw', 'smith machine': 'sm', 'rings or trx': 'tr', 'med ball': 'mb', 'cardio machine': 'cd', sandbag: 'ot', other: 'ot' };
+const PATTERN = ['squat', 'hinge', 'push', 'pull', 'lunge', 'carry', 'rotation', 'cardio', 'core', 'power', 'mobility'];
+export const EXERCISE_FIELDS = { muscles: Object.keys(MUSCLE), equipment: Object.keys(GEAR), patterns: PATTERN };
+/** Add an exercise to the library, the same record the coach's Add exercise form saves. Returns { x } or { err }. */
+export async function addExercise(env, a, coach) {
+  if (!env.MEDIA) return { err: 'Storage is not connected.' };
+  const name = String(a.name || '').trim().replace(/\s+/g, ' ').slice(0, 60); if (name.length < 3) return { err: 'Give the exercise a name.' };
+  const lib = await library(env), dup = lib.find(x => x.k === key(name)); if (dup) return { x: dup, existed: true };
+  const o = await env.MEDIA.get('data/library.json'), L = (o && parse(await o.text())) || {};
+  const m = MUSCLE[String(a.muscle || '').toLowerCase()] || 'P', id = key(name);
+  const rec = { id, name, muscle: m, secondary: (Array.isArray(a.secondary) ? a.secondary : []).map(v => MUSCLE[String(v).toLowerCase()]).filter(v => v && v !== m).slice(0, 4),
+    equipment: GEAR[String(a.equipment || '').toLowerCase()] || 'ot', pattern: PATTERN.includes(String(a.pattern || '').toLowerCase()) ? String(a.pattern).toLowerCase() : '',
+    difficulty: ['beginner', 'intermediate', 'advanced'].includes(a.difficulty) ? a.difficulty : '', cues: String(a.cues || '').slice(0, 400), mistakes: String(a.mistakes || '').slice(0, 400),
+    src: 'ai', by: coach.name, at: new Date().toISOString() };
+  L.custom = [rec, ...(L.custom || [])]; if (L.hidden) delete L.hidden[id]; L.aiAt = rec.at;
+  await env.MEDIA.put('data/library.json', JSON.stringify(L), { httpMetadata: { contentType: 'application/json' } });
+  return { x: { id, name, video: false } };
+}
