@@ -111,3 +111,7 @@ form.ig-wt{border:0;padding:0;cursor:default}.ig-wt input{width:120px;height:44p
 .wl-call-top strong{font-size:30px;line-height:1;text-transform:uppercase}.wl-call-top span{font-size:14px}
 .wl-call-b{display:flex;gap:10px;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}.wl-call-b .btn{flex:1}
 body.wl-calling{overflow:hidden}
+/* the back bar on a screen you went into from a card or a link */
+.ig-subbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;margin:0 0 12px;background:#080808;border-bottom:1px solid #2a2a2a}
+.ig-subbar strong{font-size:15px}
+.ig-subbar .ig-ic{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:#fff;cursor:pointer}

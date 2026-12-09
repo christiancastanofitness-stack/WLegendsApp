@@ -344,7 +344,7 @@ playBg(); ['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEve
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#login').hidden) playBg(); });
 const show = id => { ['login', 'intakeWrap', 'app'].forEach(s => $('#' + s).hidden = s !== id); if (id === 'login') playBg(); else bgv.pause(); };
 /* the app, as js/extras.js sees it */
-window.WL = { get db() { return db; }, get user() { return user; }, get current() { return current; }, get previewing() { return previewing; },
+window.WL = { get tab() { return tab; }, get db() { return db; }, get user() { return user; }, get current() { return current; }, get previewing() { return previewing; },
   get coachClient() { return db.clients.find(c => c.id === coachClient); }, COACH, DAY, MON, save, render, toast, views: { body, strength, training, photos, overview, program: programView, get sessions() { return sessionsView; } }, esc, pd, fd, fdy, iso, today, byDate, first,
   /* old screen names still work: the Train tab maps them to its own sections */
   go(k) { const r = (window.WLX || {}).route; tab = r ? r(k) : k; renderTabs(tabList); render(); window.scrollTo(0, 0); },

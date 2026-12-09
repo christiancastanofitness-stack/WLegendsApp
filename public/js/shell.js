@@ -97,7 +97,7 @@ function profileView(c) {
 let io = null, moreIO = null;
 function wire(tab, c) {
   if (io) io.disconnect(); if (moreIO) moreIO.disconnect();
-  const view = $id('view'); if (!view) return;
+  const view = $id('view'); if (!view) return; subBar();
   document.body.classList.toggle('ig-full', on() && !!c && tab === 'workouts' && !!prog(c));
   document.body.classList.toggle('ig-lock', on() && !!pane && tab === 'home');
   if (tab !== 'home' && pane) { pane = null; recipe = null; }
@@ -130,7 +130,8 @@ document.addEventListener('click', e => {
   if (k === 'day') { selDay = +b.dataset.w; return rerender(); }
   if (k === 'wt') { wEdit = true; rerender(); const i = $id('igW'); if (i) { i.focus(); i.select(); i.addEventListener('blur', () => { if (wEdit) saveWeight(c, i.value); }); i.addEventListener('keydown', ev => { if (ev.key === 'Escape') { wEdit = false; rerender(); } }); } return; }
   if (k === 'avatar') { if (!W().previewing && W().pickAvatar) W().pickAvatar(c); return; }
-  if (k === 'go') { openId = null; pane = null; recipe = null; return W().go(b.dataset.k); }
+  if (k === 'go') return drill(b.dataset.k, b.dataset.sec);
+  if (k === 'subback') return goBack();
   if (k === 'fg') { fg = b.dataset.k; return rerender(); }
   if (k === 'f') { filt[fg] = filt[fg] === b.dataset.k ? '' : b.dataset.k; return rerender(); }
 });
@@ -144,12 +145,40 @@ document.addEventListener('keydown', e => { if (e.key !== 'Escape' || !on()) ret
 /* opening a screen adds a history entry, so the phone's back gesture closes it like on Instagram */
 function openPane(k) { pane = k; recipe = null; openId = null; try { history.pushState({ igPane: k }, ''); } catch (e) {} W().render(); const p = $id('igPane'); if (p) p.scrollTop = 0; }
 function closePane() { if (!pane) return; const box = $id('igPane'); pane = null; recipe = null; if (box) { box.classList.add('out'); setTimeout(() => W().render(), 220); } else W().render(); }
-addEventListener('popstate', () => { if (on() && pane) closePane(); });
+/* going deeper, Instagram style: every screen opened from a card or a link remembers where it came from.
+   The arrow at the top left, a swipe to the right or the phone's own back all return there. */
+const stack = [];
+const isMain = k => TABS.some(t => t[0] === k);
+function drill(k, sec) {
+  stack.push({ tab: W().tab, pane, recipe: null }); try { history.pushState({ igSub: k }, ''); } catch (e) {}
+  openId = null; pane = null; recipe = null; if (sec && k === 'nutrition' && window.WLNX) window.WLNX.open(sec);
+  W().go(k);
+}
+function restore(b) { W().go(b.tab); if (b.pane) { pane = b.pane; W().render(); } }
+function goBack() {
+  if (history.state && (history.state.igSub || history.state.igPane)) return history.back();
+  if (pane) return closePane(); if (stack.length) return restore(stack.pop()); W().go('home');
+}
+addEventListener('popstate', () => { if (!on()) return; if (pane) return closePane(); if (stack.length) restore(stack.pop()); });
+document.addEventListener('click', e => { if (e.target.closest('#tabs .tab')) stack.length = 0; }, true);
+const SUBNAMES = { nutrition: 'Nutrition', progress: 'Progress', body: 'Body', strength: 'Strength', training: 'Training log', photos: 'Photos', overview: 'Overview', program: 'Program', events: 'Events', wearables: 'Wearables', checkins: 'Check ins', week: 'This week' };
+/** The back bar on a screen you went into. */
+function subBar() {
+  const v = $id('view'), k = W().tab; if (!v || !on() || isMain(k) || v.querySelector('.ig-subbar')) return;
+  const h = v.querySelector('h1'), name = SUBNAMES[k] || (h ? h.textContent.trim() : '');
+  v.insertAdjacentHTML('afterbegin', `<div class="ig-subbar"><button class="ig-ic" type="button" data-ig="subback" aria-label="Back">${svg('back', false, 24)}</button><strong>${esc(name)}</strong><span style="width:44px"></span></div>`);
+}
 /* swipe a home card to the left to open it; swipe a screen to the right to go back */
-let sx = null, sy = 0, sk = null, inPane = false;
-addEventListener('touchstart', e => { if (!on()) return; const t = e.touches[0], card = e.target.closest('[data-swipe]'); inPane = !!e.target.closest('#igPane'); sk = card ? card.dataset.swipe : null; sx = (sk || inPane) && !e.target.closest('.ig-sheet') ? t.clientX : null; sy = t.clientY; }, { passive: true });
+let sx = null, sy = 0, sk = null, inPane = false, inSub = false;
+/* swipes starting on things that scroll sideways or take input stay theirs */
+const ownSwipe = el => el.closest('input, textarea, select, .ig-week, .ig-reels, .ig-sheet, [data-noswipe], .tr-session') || [...function* () { for (let n = el; n && n !== document.body; n = n.parentElement) yield n; }()].some(n => n.scrollWidth > n.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(n).overflowX));
+addEventListener('touchstart', e => { if (!on()) return; const t = e.touches[0], card = e.target.closest('[data-swipe]'); inPane = !!e.target.closest('#igPane'); inSub = !inPane && !pane && !openId && !isMain(W().tab) && !!e.target.closest('#view');
+  sk = card ? card.dataset.swipe : null; sx = (sk || inPane || inSub) && !ownSwipe(e.target) ? t.clientX : null; sy = t.clientY; }, { passive: true });
 addEventListener('touchend', e => { if (sx == null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = Math.abs(t.clientY - sy); sx = null; if (dy > 60) return;
-  if (inPane && dx > 90) { history.state && history.state.igPane ? history.back() : closePane(); } else if (!inPane && sk && dx < -70) openPane(sk); }, { passive: true });
+  if (inPane && dx > 90) { history.state && history.state.igPane ? history.back() : closePane(); }
+  else if (inPane && dx < -90 && pane === 'nutrition') drill('nutrition', 'log');
+  else if (inSub && dx > 90) goBack();
+  else if (!inPane && sk && dx < -70) openPane(sk); }, { passive: true });
 /* pull to refresh on the feed */
 let py = null, pulled = 0;
 addEventListener('touchstart', e => { py = on() && $id('igFeed') && scrollY <= 0 && !openId && !pane ? e.touches[0].clientY : null; pulled = 0; }, { passive: true });
@@ -277,7 +306,7 @@ function nutritionPane(c) {
     ${M.items.map(it => `<article class="ig-post"><button class="ig-media ig-sq" type="button" data-ig="recipe" data-id="${esc(it.r.id)}" aria-label="Open the ${esc(it.r.t)} recipe"><img class="ig-cover" src="${dishPic(it.r)}" alt="${esc(it.r.t)}" loading="lazy"><span class="ig-pill">${esc(it.slot)}</span>
       <span class="ig-cap"><span class="disp">${esc(it.r.t)}</span><span class="ig-rx">${fmtN(it.m.k * it.sv)} cal · ${Math.round(it.m.p * it.sv)} g protein · ${it.r.min} min</span></span></button></article>`).join('')}
     ${M.sv !== 1 ? `<p class="ig-pad soft small">Make each meal ${M.sv} of a serving to land on your numbers.</p>` : ''}
-    <div class="ig-stick"><button class="btn" type="button" data-ig="go" data-k="nutrition">Log what I ate</button></div>${recipeSheet(c, M)}`;
+    <div class="ig-stick"><button class="btn" type="button" data-ig="go" data-k="nutrition" data-sec="log">Log what I ate</button></div>${recipeSheet(c, M)}`;
 }
 function recipeSheet(c, M) {
   const it = recipe && M.items.find(x => x.r.id === recipe); if (!it) return '';
@@ -286,7 +315,7 @@ function recipeSheet(c, M) {
     <div class="ig-pad"><p class="soft small">${esc(it.slot)} · ${r.min} min</p><h2 style="margin:6px 0 8px">${esc(r.t)}</h2><p><strong>${fmtN(it.m.k * sv)} calories</strong> · Protein ${Math.round(it.m.p * sv)} g · Carbs ${Math.round(it.m.c * sv)} g · Fat ${Math.round(it.m.f * sv)} g</p>
       <h3 style="margin-top:18px">Ingredients</h3><ul class="ig-ing">${(r.ing || []).map(([f, g]) => `<li><span>${esc(F[f] || f)}</span><span class="soft">${Math.round(g * sv)} g</span></li>`).join('')}</ul>
       ${(r.steps || []).length ? `<h3 style="margin-top:18px">Steps</h3><ol class="ig-steps">${r.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
-      <div class="x-cta" style="margin-top:20px"><button class="btn" type="button" data-ig="go" data-k="nutrition">Log it in my food log</button></div></div></div></div>`;
+      <div class="x-cta" style="margin-top:20px"><button class="btn" type="button" data-ig="go" data-k="nutrition" data-sec="log">Log it in my food log</button></div></div></div></div>`;
 }
 /* mobility for the day: what the workout loads, plus the client's own corrective drills from their screen */
 const MOB = {
