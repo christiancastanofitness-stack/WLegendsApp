@@ -111,7 +111,10 @@ export async function addExercise(env, a, coach) {
   if (!env.MEDIA) return { err: 'Storage is not connected.' };
   const name = String(a.name || '').trim().replace(/\s+/g, ' ').slice(0, 60); if (name.length < 3) return { err: 'Give the exercise a name.' };
   const lib = await library(env), dup = lib.find(x => x.k === key(name)); if (dup) return { x: dup, existed: true };
-  const o = await env.MEDIA.get('data/library.json'), L = (o && parse(await o.text())) || {};
+  const o = await env.MEDIA.get('data/library.json'), prevText = o ? await o.text() : '', L = prevText ? parse(prevText) : {};
+  /* never write over a library this could not read: that would wipe the coach's videos */
+  if (!L || typeof L !== 'object' || Array.isArray(L)) return { err: 'Could not read the exercise library just now. Try again in a minute.' };
+  if (prevText) await env.MEDIA.put('data/library.prev.json', prevText, { httpMetadata: { contentType: 'application/json' } });
   const m = MUSCLE[String(a.muscle || '').toLowerCase()] || 'P', id = key(name);
   const rec = { id, name, muscle: m, secondary: (Array.isArray(a.secondary) ? a.secondary : []).map(v => MUSCLE[String(v).toLowerCase()]).filter(v => v && v !== m).slice(0, 4),
     equipment: GEAR[String(a.equipment || '').toLowerCase()] || 'ot', pattern: PATTERN.includes(String(a.pattern || '').toLowerCase()) ? String(a.pattern).toLowerCase() : '',

@@ -84,10 +84,11 @@ const KEYNAME = 'wl-coach-key';
 const getKey = () => { try { return localStorage.getItem(KEYNAME) || ''; } catch (e) { return ''; } };
 const api = (path, opt = {}) => fetch('/api/' + path, { ...opt, cache: 'no-store', headers: { ...(opt.headers || {}), 'X-Coach-Key': getKey() } });
 const serverP = (/^https?:$/.test(location.protocol) ? fetch('/api/health', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => j && j.ok && j.media ? j : null) : Promise.resolve(null)).catch(() => null);
-let server = null, coachSession = false, remote = null, shared = false, writing = false, dirty = false, sent = '', uploads = null, keyBad = false;
+let pulled = false, server = null, coachSession = false, remote = null, shared = false, writing = false, dirty = false, sent = '', uploads = null, keyBad = false;
 const pack = () => { const L = store(), o = {}; for (const k in EMPTY()) o[k] = L[k]; return o; };
 async function push() {
-  if (!(server ? getKey() || coachSession : remote)) return; if (writing) { dirty = true; return; }
+  /* never send before this screen has the server's library: an empty copy would replace everyone's */
+  if (!(server ? (getKey() || coachSession) && pulled : remote)) return; if (writing) { dirty = true; return; }
   const body = JSON.stringify(pack()); if (body === sent) return;
   writing = true;
   try {
@@ -106,7 +107,7 @@ function apply(d) {
   sent = JSON.stringify(next); if (sent === JSON.stringify(pack())) return;
   Object.assign(store(), copy(next)); saveLocal(); listeners.forEach(f => f());
 }
-async function pull() { try { const r = await fetch('/api/library', { cache: 'no-store' }); if (!r.ok) return; const d = await r.json(); shared = true; if (d && Object.keys(d).length) apply(d); else if (getKey()) push(); } catch (e) {} }
+async function pull() { try { const r = await fetch('/api/library', { cache: 'no-store' }); if (!r.ok) return; const d = await r.json(); shared = true; pulled = true; if (d && Object.keys(d).length) apply(d); else if (getKey()) push(); } catch (e) {} }
 const assetsP = serverP.then(s => {
   if (s) {
     server = s; uploads = !!getKey(); pull();

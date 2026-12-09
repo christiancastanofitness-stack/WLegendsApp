@@ -13,8 +13,16 @@ export async function onRequestPut({ request, env }) {
   if (text.length > 4 * 1024 * 1024) return Response.json({ error: "Library is too large" }, { status: 413 });
   let j; try { j = JSON.parse(text); if (!j || typeof j !== "object" || Array.isArray(j)) throw 0; } catch (e) { return Response.json({ error: "Not a library" }, { status: 400 }); }
   /* exercises a coach's AI added (src "ai") after this screen loaded the library are kept, not saved over */
-  let out = text;
-  try { const o = await env.MEDIA.get(KEY), prev = o ? JSON.parse(await o.text()) : null;
+  let out = text, prev = null, prevText = "";
+  try { const o = await env.MEDIA.get(KEY); prevText = o ? await o.text() : ""; prev = prevText ? JSON.parse(prevText) : null; } catch (e) {}
+  /* a save that would drop most of the demo videos is almost always an empty or stale screen, not a coach's choice */
+  const count = o => Object.keys((o && o.vids) || {}).length, was = count(prev), now = count(j);
+  if (was >= 20 && now < was / 2 && request.headers.get("x-library-replace") !== "yes")
+    return Response.json({ error: `That save would remove ${was - now} of ${was} exercise videos, so it was stopped. Reload the page and try again.` }, { status: 409 });
+  /* keep the last version, and one copy a day, so the library can always be put back */
+  if (prevText) { try { await env.MEDIA.put("data/library.prev.json", prevText, { httpMetadata: { contentType: "application/json" } });
+    const day = "data/backups/library-" + new Date().toISOString().slice(0, 10) + ".json"; if (!(await env.MEDIA.head(day))) await env.MEDIA.put(day, prevText, { httpMetadata: { contentType: "application/json" } }); } catch (e) {} }
+  try {
     if (prev && prev.aiAt && String(j.aiAt || "") < prev.aiAt) {
       const have = new Set((j.custom || []).map(c => c && (c.id || c.name))), hidden = j.hidden || {};
       for (const c of prev.custom || []) if (c && c.src === "ai" && !have.has(c.id || c.name) && !hidden[c.id]) (j.custom = j.custom || []).unshift(c);
