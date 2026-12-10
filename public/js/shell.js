@@ -259,6 +259,15 @@ function saveHeight(c, v) {
   if (t) { (c.intake = c.intake || {}).height = t; W().save(); W().toast('Height saved'); }
   rerender();
 }
+/** Age from the intake: the age they gave, or worked out from a birthday. */
+function ageOf(c) { const q = c.intake || {}; if (+q.age) return +q.age; const b = q.birthday || q.dob || c.birthday; if (!b || !Date.parse(b)) return 0; const t = new Date(W().today()), d = new Date(b); let a = t.getFullYear() - d.getFullYear(); if (t < new Date(t.getFullYear(), d.getMonth(), d.getDate())) a--; return a > 0 && a < 110 ? a : 0; }
+/** Basal metabolic rate: the one the nutrition plan worked out, otherwise Mifflin St Jeor from weight, height, age and sex. */
+function bmrOf(c, w) {
+  const N = window.WLNX, n = N && c.nutri ? N.nutri(c) : null; if (n && n.plan && +n.plan.bmr) return Math.round(n.plan.bmr);
+  const ht = heightOf(c), m = /^(\d+) ft (\d+)$/.exec(ht), age = ageOf(c), sex = String((c.intake || {}).sex || '').toLowerCase();
+  if (!w || !m || !age) return 0; const kg = w / 2.20462, cm = (+m[1] * 12 + +m[2]) * 2.54;
+  return Math.round(10 * kg + 6.25 * cm - 5 * age + (sex.startsWith('f') ? -161 : 5));
+}
 /** The goal the client picked at intake, and what they said success looks like. */
 function goalOf(c) {
   const q = c.intake || {}, g = (W().GOALS || []).find(v => v[0] === q.goal);
@@ -281,16 +290,18 @@ function homeView(c) {
   const p = prog(c), wk = p ? Math.max(1, Math.min(p.weeks || 12, p.start ? Math.floor((W().pd(W().today()) - W().pd(p.start)) / 864e5 / 7) + 1 : p.week || 1)) : 0;
   const day = todayDay(c), x = mediaOf(day), M = meals(c), sw = selW(), now = new Date(), w = weightOf(c), h = now.getHours();
   const ini = esc((c.name || '?').split(/\s+/).map(v => v[0]).slice(0, 2).join(''));
-  const ht = heightOf(c), G = goalOf(c);
-  const hero = `<section class="ig-me">${c.avatar ? `<img class="ig-me-img" src="${esc(c.avatar)}" alt="">` : `<button class="ig-me-ini" type="button" data-ig="avatar"><span class="disp">${ini}</span><small>Add your photo</small></button>`}
-    <div class="ig-me-cap"><p class="ig-me-hi">${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}, ${esc(W().first(c.name))}</p><h1 class="disp">${esc(c.name)}</h1>
-      <div class="ig-me-prog"><small>Program</small><strong>${p ? esc(p.name) : 'Your program is on the way'}</strong><span>${p ? 'Week ' + wk + ' of ' + (p.weeks || 12) : 'Your coach is building it'}</span></div>
-      <div class="ig-me-stats">
-      ${wEdit ? `<form class="ig-wt" data-ig-wt><label for="igW">New weight, then Enter</label><input id="igW" type="number" inputmode="decimal" step="0.1" min="60" max="700" value="${w || ''}" autocomplete="off"></form>`
-        : `<button class="ig-wt" type="button" data-ig="wt" aria-label="Update your weight${w ? ', now ' + w + ' pounds' : ''}"><small>Weight <i>Update</i></small><span><b class="disp">${w || '000'}</b> LB</span></button>`}
-      ${hEdit ? `<form class="ig-wt" data-ig-ht><label for="igH">Height, then Enter</label><input id="igH" type="text" inputmode="text" maxlength="20" placeholder="Like 5 ft 10" value="${esc((c.intake || {}).height || '')}" autocomplete="off"></form>`
-        : `<button class="ig-wt" type="button" data-ig="ht" aria-label="${ht ? 'Your height, ' + esc(ht) + '. Tap to change' : 'Add your height'}"><small>Height <i>${ht ? 'Edit' : 'Add'}</i></small><span><b class="disp">${ht ? esc(ht.replace(' ft ', "'")) + (/ ft /.test(ht) ? '"' : '') : '0\'00"'}</b></span></button>`}</div>
-      <div class="ig-me-goal"><small>Goal</small><strong class="disp">${esc(G.goal || 'Set with your coach')}</strong>${G.why ? `<p>${esc(G.why)}</p>` : ''}</div></div></section>`;
+  const ht = heightOf(c), G = goalOf(c), age = ageOf(c), bmr = bmrOf(c, w);
+  const htTxt = ht ? (/ ft /.test(ht) ? ht.replace(' ft ', "'") + '"' : ht) : '';
+  const stat = (k, label, val, unit) => `<button class="ig-tc-stat" type="button" data-ig="${k}" aria-label="${label}${val ? ', ' + val + (unit ? ' ' + unit : '') : ''}. Tap to ${val ? 'change' : 'add'}"><small>${label}</small><b class="disp">${val ? esc(val) : 'Add'}</b>${val && unit ? `<i>${unit}</i>` : ''}</button>`;
+  const fixed = (label, val, unit) => `<div class="ig-tc-stat"><small>${label}</small><b class="disp">${val ? esc(val) : '?'}</b>${val && unit ? `<i>${unit}</i>` : ''}</div>`;
+  const editing = wEdit ? `<form class="ig-tc-edit" data-ig-wt><label for="igW">New weight in lb, then Enter</label><input id="igW" type="number" inputmode="decimal" step="0.1" min="60" max="700" value="${w || ''}" autocomplete="off"></form>`
+    : hEdit ? `<form class="ig-tc-edit" data-ig-ht><label for="igH">Your height, then Enter</label><input id="igH" type="text" maxlength="20" placeholder="Like 5 ft 10" value="${esc((c.intake || {}).height || '')}" autocomplete="off"></form>` : '';
+  const hero = `<section class="ig-me ig-tc">${c.avatar ? `<img class="ig-me-img" src="${esc(c.avatar)}" alt="">` : `<button class="ig-me-ini" type="button" data-ig="avatar"><span class="disp">${ini}</span><small>Add your photo</small></button>`}
+    <div class="ig-tc-frame" aria-hidden="true"></div>
+    <header class="ig-tc-top"><p class="ig-tc-hi">${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}, ${esc(W().first(c.name))}</p><h1 class="disp">${esc(c.name)}</h1>
+      <div class="ig-tc-stats">${stat('wt', 'Weight', w ? String(w) : '', 'lb')}${stat('ht', 'Height', htTxt, '')}${fixed('Age', age ? String(age) : '', '')}${fixed('BMR', bmr ? fmtN(bmr) : '', 'cal')}</div>${editing}</header>
+    <footer class="ig-tc-foot"><small>Goal</small><strong class="disp">${esc(G.goal || 'Set with your coach')}</strong>${G.why ? `<p>${esc(G.why)}</p>` : ''}
+      <p class="ig-tc-prog"><span>${p ? esc(p.name) : 'Program on the way'}</span><span>${p ? 'Week ' + wk + ' of ' + (p.weeks || 12) : 'Your coach is building it'}</span></p></footer></section>`;
   const plan = p ? weekPlan(p) : Array(7).fill(-1), mon = new Date(now); mon.setDate(now.getDate() - wdNow());
   const strip = `<nav class="ig-week" aria-label="This week">${WD.map((n, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const today = i === wdNow(), rest = plan[i] < 0;
     return `<button type="button" data-ig="day" data-w="${i}" aria-pressed="${i === sw}" class="${today ? 'today' : ''}" aria-label="${n}${p ? (rest ? ', rest day' : ', ' + esc(p.days[plan[i]].t)) : ''}"><small>${n.slice(0, 3).toUpperCase()}</small><b class="disp">${d.getDate()}</b><i>${!rest && p && p.days[plan[i]].done ? 'Done' : today ? 'Today' : p && rest ? 'Rest' : ''}</i></button>`; }).join('')}</nav>`;

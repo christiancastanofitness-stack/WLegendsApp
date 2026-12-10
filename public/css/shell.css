@@ -149,3 +149,26 @@ body.wl-calling{overflow:hidden}
 /* home: the day's workout over the Bam Bam deadlift film, with the intention for the day */
 .ig-wo{gap:8px;padding-bottom:18px}.ig-wo .disp{font-size:clamp(34px,10vw,44px)!important;line-height:.95!important;padding-right:.06em}
 .ig-why{font-size:14px;line-height:1.4;color:#f0f0f0;max-width:34ch;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* home: the client card, like a trading card. Name and stats up top, goal and program at the bottom, all straight on the photo */
+.ig-tc{height:min(160vw,80vh,760px);height:min(160vw,80svh,760px);margin:10px 10px 0;border-radius:0;isolation:isolate}
+.ig-tc::before,.ig-tc::after{content:"";position:absolute;left:0;right:0;z-index:1;pointer-events:none}
+.ig-tc::before{top:0;height:46%;background:linear-gradient(180deg,rgba(8,8,8,.78) 0%,rgba(8,8,8,.35) 55%,rgba(8,8,8,0) 100%)}
+.ig-tc::after{bottom:0;height:44%;background:linear-gradient(0deg,rgba(8,8,8,.85) 0%,rgba(8,8,8,.4) 60%,rgba(8,8,8,0) 100%)}
+.ig-tc-frame{position:absolute;inset:8px;z-index:2;border:1px solid rgba(255,255,255,.75);pointer-events:none}
+.ig-tc-top,.ig-tc-foot{position:absolute;left:0;right:0;z-index:3;padding:22px 22px;color:#fff;text-shadow:0 1px 14px rgba(0,0,0,.55)}
+.ig-tc-top{top:0}.ig-tc-foot{bottom:0;text-align:center}
+.ig-tc-hi{margin:0 0 2px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#f2f2f2}
+.ig-tc-top h1{margin:0;font-size:clamp(38px,12vw,58px);line-height:.92;padding-right:.06em}
+.ig-tc-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px;border-top:1px solid rgba(255,255,255,.85);border-bottom:1px solid rgba(255,255,255,.85)}
+.ig-tc-stat{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding:9px 0 9px 10px;background:none;border:0;border-left:1px solid rgba(255,255,255,.5);color:#fff;font:inherit;text-align:left;text-shadow:inherit}
+.ig-tc-stat:first-child{border-left:0;padding-left:0}button.ig-tc-stat{cursor:pointer}
+.ig-tc-stat small{font-size:9px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#e6e6e6}
+.ig-tc-stat b{font-size:clamp(22px,7vw,30px);line-height:1;padding-right:.06em;white-space:nowrap}.ig-tc-stat i{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.ig-tc-edit{margin-top:10px}.ig-tc-edit label{display:block;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.ig-tc-edit input{width:100%;height:46px;margin-top:4px;background:#fff;color:#080808;border:0;border-radius:0;font:italic 400 28px/1 Anton,Impact,sans-serif;padding:0 10px}
+.ig-tc-foot small{display:block;font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#e6e6e6}
+.ig-tc-foot strong{display:block;margin-top:2px;font-size:clamp(34px,11vw,50px);line-height:.95;text-transform:uppercase;padding:0 .06em}
+.ig-tc-foot>p{margin:6px auto 0;max-width:34ch;font-size:13px;line-height:1.35}
+.ig-tc-prog{display:flex!important;justify-content:space-between;gap:10px;max-width:none!important;margin-top:14px!important;padding-top:10px;border-top:1px solid rgba(255,255,255,.85);font-size:11px!important;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.ig-tc-prog span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.ig-tc-prog span:last-child{flex:none}
+.ig-tc .ig-me-ini{z-index:0}
