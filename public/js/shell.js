@@ -446,15 +446,5 @@ function mobilityPane(c) {
     <p class="ig-pad soft small" style="padding-bottom:30px">Move slowly and breathe. Ease off anything that pinches.</p>`;
 }
 
-/* The workout and nutrition cards sit in black and white and light up in full color while a finger is on them. */
-let litT = 0;
-function light(el, isOn) {
-  clearTimeout(litT);
-  if (!isOn) { litT = setTimeout(() => el.classList.remove('lit'), 350); return; }
-  document.querySelectorAll('.ig-bw.lit').forEach(n => { if (n !== el) n.classList.remove('lit'); }); el.classList.add('lit');
-}
-addEventListener('pointerdown', e => { const m = e.target.closest && e.target.closest('.ig-bw'); if (m) light(m, true); }, { passive: true });
-['pointerup', 'pointercancel'].forEach(n => addEventListener(n, () => { const m = document.querySelector('.ig-bw.lit'); if (m) light(m, false); }, { passive: true }));
-
 window.WLS = { briefing, on, TABS, paintTabs, wire, views: { home: homeView, call: callView, workouts: workoutsView, search: searchView, messages: messagesView, profile: profileView } };
 })();
