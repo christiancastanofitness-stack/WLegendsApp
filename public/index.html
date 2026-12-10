@@ -121,24 +121,24 @@ fieldset{border:0;padding:0;margin:0 0 18px}legend{font-size:13px;color:var(--so
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft)}.stack td:empty{display:none}.pr{grid-template-columns:minmax(0,1fr) auto}.pr .track{grid-column:1/-1;order:3}.bar img{height:32px}.bar .who span{display:none}.when{grid-template-columns:72px minmax(0,1fr)}.row2{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}.mic.live .dot{animation:none}}
 </style>
-<link rel="stylesheet" href="css/extras.css?v=202612092337">
-<link rel="stylesheet" href="css/shell.css?v=202612092337">
-<link rel="stylesheet" href="css/coach.css?v=202612092337">
-<script src="js/extras.js?v=202612092337"></script>
-<script src="js/wearables.js?v=202612092337"></script>
-<script src="js/events.js?v=202612092337"></script>
-<script src="js/nutrition-data.js?v=202612092337"></script>
-<script src="js/nutrition.js?v=202612092337"></script>
-<script src="js/train.js?v=202612092337"></script>
-<script src="js/coach.js?v=202612092337"></script>
-<script src="js/exercise-data.js?v=202612092337"></script>
-<script src="js/exercise-library.js?v=202612092337"></script>
-<script src="js/builder.js?v=202612092337"></script>
-<script src="js/shell.js?v=202612092337"></script>
-<script src="js/voice.js?v=202612092337"></script>
-<script src="js/plan.js?v=202612092337"></script>
-<script src="js/bambam.js?v=202612092337"></script>
-<script src="js/calls.js?v=202612092337"></script>
+<link rel="stylesheet" href="css/extras.css?v=202612092344">
+<link rel="stylesheet" href="css/shell.css?v=202612092344">
+<link rel="stylesheet" href="css/coach.css?v=202612092344">
+<script src="js/extras.js?v=202612092344"></script>
+<script src="js/wearables.js?v=202612092344"></script>
+<script src="js/events.js?v=202612092344"></script>
+<script src="js/nutrition-data.js?v=202612092344"></script>
+<script src="js/nutrition.js?v=202612092344"></script>
+<script src="js/train.js?v=202612092344"></script>
+<script src="js/coach.js?v=202612092344"></script>
+<script src="js/exercise-data.js?v=202612092344"></script>
+<script src="js/exercise-library.js?v=202612092344"></script>
+<script src="js/builder.js?v=202612092344"></script>
+<script src="js/shell.js?v=202612092344"></script>
+<script src="js/voice.js?v=202612092344"></script>
+<script src="js/plan.js?v=202612092344"></script>
+<script src="js/bambam.js?v=202612092344"></script>
+<script src="js/calls.js?v=202612092344"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -433,7 +433,7 @@ function renderIntake() {
   $('#intakeWrap').classList.remove('bb-on');
   if (istep === 1 && !iq.mode && window.WLB && window.WLB.chooser()) { $('#cancelIntake').textContent = 'Back'; return; }
   const s = istep, body = [
-    () => `<div class="row2">${inp('name', 'Full name', 'text', 'required autocomplete="name"')}${inp('email', 'Email', 'email', 'required autocomplete="email"')}</div><div class="row2">${inp('age', 'Age', 'number', 'required min="16" max="100"')}${inp('height', 'Height', 'text', 'required placeholder="5 ft 10 in"')}</div><div class="row2">${inp('weight', 'Weight, lb', 'number', 'required step="0.1" min="70" max="600"')}</div><fieldset><legend>Sex, for body composition estimates</legend>${radios('sex', [['Female','Female'],['Male','Male'],['Prefer not to say','Prefer not to say']])}</fieldset>
+    () => `<div class="row2">${inp('name', 'Full name', 'text', 'required autocomplete="name"')}${inp('email', 'Email', 'email', 'required autocomplete="email"')}</div><div class="row2">${inp('age', 'Age', 'number', 'required min="16" max="100"')}${inp('height', 'Height', 'text', 'required placeholder="5 ft 10 in"')}</div><div class="row2">${inp('weight', 'Weight, lb', 'number', 'required step="0.1" min="70" max="600"')}</div><fieldset><legend>Sex, used to work out your metabolic rate</legend>${radios('sex', [['Female','Female'],['Male','Male']])}</fieldset>
       ${inp('pass', 'Create a password', 'password', 'required minlength="6" autocomplete="new-password"')}
       <label class="opt" style="margin-top:6px"><input type="checkbox" name="c_data" ${iq.consent.data ? 'checked' : ''} required>W Legends coaches can store and see my answers and results to coach me. Required.</label>`,
     () => `<fieldset><legend>Your main goal</legend>${radios('goal', GOALS)}</fieldset><div class="field"><label for="success">What does success look like in 12 weeks?</label><textarea id="success" name="success" required>${esc(iq.success || '')}</textarea></div>${inp('event', 'Training for an event? Name and date', 'text', 'placeholder="Optional"')}<div class="field"><label for="why">Why now?</label><textarea id="why" name="why">${esc(iq.why || '')}</textarea></div>`,

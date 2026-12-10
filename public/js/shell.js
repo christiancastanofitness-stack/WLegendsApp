@@ -128,6 +128,8 @@ document.addEventListener('click', e => {
   if (k === 'ask') { const x = D().exercise(id); openId = null; pane = null; draft = x ? `About ${x.name}: ` : ''; W().go('messages'); const i = $id('igMsg'); if (i) { i.focus(); i.setSelectionRange(draft.length, draft.length); } return; }
   if (k === 'start') { openId = null; pane = null; W().go('overview'); const s = document.querySelector(`[data-tr="pick"][data-i="${b.dataset.i}"]`); if (s && s.getAttribute('aria-pressed') !== 'true') s.click(); return; }
   if (k === 'day') { selDay = +b.dataset.w; return rerender(); }
+  if (k === 'det') { dEdit = true; wEdit = hEdit = false; rerender(); return; }
+  if (k === 'detx') { dEdit = false; rerender(); return; }
   if (k === 'review') { if (!reviewBusy) downloadReview(c, b.dataset.week); return; }
   if (k === 'tx') { txEdit = true; rerender(); const i = $id('igTx'); if (i) i.focus(); return; }
   if (k === 'txoff') { c.textReview = false; txEdit = false; W().save(); rerender(); W().toast('Texts stopped'); return; }
@@ -141,6 +143,13 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => { if (!on()) return; if (e.target.id === 'igQ') { q = e.target.value; const pos = e.target.selectionStart; W().render(); const i = $id('igQ'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } if (e.target.id === 'igMsg') draft = e.target.value; });
 document.addEventListener('submit', e => {
+  if (e.target.closest('[data-ig-det]')) {
+    e.preventDefault(); const c = W().current, f = e.target.closest('[data-ig-det]'); if (!c || !f.reportValidity()) return;
+    const v = id => ($id(id) || {}).value || '', sex = (f.querySelector('input[name=igDS]:checked') || {}).value;
+    const q = c.intake = c.intake || {}; q.height = v('igDH').trim().slice(0, 20); q.age = Math.round(+v('igDA')) || q.age; if (sex) q.sex = sex;
+    dEdit = false; if (+v('igDW')) saveWeight(c, v('igDW')); else { W().save(); rerender(); }
+    W().toast('Saved. Your metabolic rate is on your card.'); return;
+  }
   if (e.target.closest('[data-ig-tx]')) {
     e.preventDefault(); const c = W().current, i = $id('igTx'), ok = $id('igTxOk'), d = String(i && i.value || '').replace(/\D/g, '');
     if (!c || !i) return; if (d.length < 10 || d.length > 15) { W().toast('Enter a full mobile number'); i.focus(); return; }
@@ -221,7 +230,7 @@ const dishPic = r => PX(DISH[r.id] || CATPIC[r.cat] || NUTRI_COVER, 700);
 const WD = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const PAT = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 const wdNow = () => (new Date().getDay() + 6) % 7;
-let selDay = null, wEdit = false, hEdit = false;
+let askedDet = false, selDay = null, wEdit = false, hEdit = false, dEdit = false;
 /** Which program day falls on each weekday. Days named for a weekday keep it, otherwise the usual spread for that many days. */
 function weekPlan(p) {
   const out = Array(7).fill(-1), named = p.days.map(d => WD.findIndex(w => new RegExp('\\b' + w.slice(0, 3), 'i').test((d.n || '') + ' ' + (d.day || ''))));
@@ -263,10 +272,11 @@ function saveHeight(c, v) {
 function ageOf(c) { const q = c.intake || {}; if (+q.age) return +q.age; const b = q.birthday || q.dob || c.birthday; if (!b || !Date.parse(b)) return 0; const t = new Date(W().today()), d = new Date(b); let a = t.getFullYear() - d.getFullYear(); if (t < new Date(t.getFullYear(), d.getMonth(), d.getDate())) a--; return a > 0 && a < 110 ? a : 0; }
 /** Basal metabolic rate: the one the nutrition plan worked out, otherwise Mifflin St Jeor from weight, height, age and sex. */
 function bmrOf(c, w) {
-  const N = window.WLNX, n = N && c.nutri ? N.nutri(c) : null; if (n && n.plan && +n.plan.bmr) return Math.round(n.plan.bmr);
+  const N = window.WLNX, n = N && c.nutri ? N.nutri(c) : null, planned = n && n.plan && +n.plan.bmr ? Math.round(n.plan.bmr) : 0;
   const ht = heightOf(c), m = /^(\d+) ft (\d+)$/.exec(ht), age = ageOf(c), sex = String((c.intake || {}).sex || '').toLowerCase();
-  if (!w || !m || !age) return 0; const kg = w / 2.20462, cm = (+m[1] * 12 + +m[2]) * 2.54;
-  return Math.round(10 * kg + 6.25 * cm - 5 * age + (sex.startsWith('f') ? -161 : 5));
+  /* the client's own current numbers come first, so the card moves when their weight does */
+  if (!w || !m || !age || !/^[fm]/.test(sex)) return planned; const kg = w / 2.20462, cm = (+m[1] * 12 + +m[2]) * 2.54;
+  return Math.round(10 * kg + 6.25 * cm - 5 * age + (sex[0] === 'f' ? -161 : 5));
 }
 /** The goal the client picked at intake, and what they said success looks like. */
 function goalOf(c) {
@@ -291,15 +301,23 @@ function homeView(c) {
   const day = todayDay(c), x = mediaOf(day), M = meals(c), sw = selW(), now = new Date(), w = weightOf(c), h = now.getHours();
   const ini = esc((c.name || '?').split(/\s+/).map(v => v[0]).slice(0, 2).join(''));
   const ht = heightOf(c), G = goalOf(c), age = ageOf(c), bmr = bmrOf(c, w);
+  if ((!bmr || !ht || !age || !/^[fm]/i.test(String((c.intake || {}).sex || ''))) && !askedDet && !W().previewing) { askedDet = true; dEdit = true; }
   const htTxt = ht ? (/ ft /.test(ht) ? ht.replace(' ft ', "'") + '"' : ht) : '';
   const stat = (k, label, val, unit) => `<button class="ig-tc-stat" type="button" data-ig="${k}" aria-label="${label}${val ? ', ' + val + (unit ? ' ' + unit : '') : ''}. Tap to ${val ? 'change' : 'add'}"><small>${label}</small><b class="disp">${val ? esc(val) : 'Add'}</b>${val && unit ? `<i>${unit}</i>` : ''}</button>`;
   const fixed = (label, val, unit) => `<div class="ig-tc-stat"><small>${label}</small><b class="disp">${val ? esc(val) : '?'}</b>${val && unit ? `<i>${unit}</i>` : ''}</div>`;
-  const editing = wEdit ? `<form class="ig-tc-edit" data-ig-wt><label for="igW">New weight in lb, then Enter</label><input id="igW" type="number" inputmode="decimal" step="0.1" min="60" max="700" value="${w || ''}" autocomplete="off"></form>`
+  const q = c.intake || {}, sx = String(q.sex || '').toLowerCase();
+  const details = `<form class="ig-tc-edit ig-tc-det" data-ig-det><p>Your metabolic rate needs all four.</p>
+      <label for="igDW">Weight, lb</label><input id="igDW" type="number" inputmode="decimal" step="0.1" min="60" max="700" value="${w || ''}" required>
+      <label for="igDH">Height</label><input id="igDH" type="text" maxlength="20" placeholder="Like 5 ft 10" value="${esc(q.height || '')}" required>
+      <label for="igDA">Age</label><input id="igDA" type="number" inputmode="numeric" min="13" max="100" value="${age || ''}" required>
+      <fieldset><legend>Sex</legend><label><input type="radio" name="igDS" value="Female" ${sx.startsWith('f') ? 'checked' : ''} required> Female</label><label><input type="radio" name="igDS" value="Male" ${sx.startsWith('m') ? 'checked' : ''}> Male</label></fieldset>
+      <div class="ig-tx-row"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" data-ig="detx">Cancel</button></div></form>`;
+  const editing = dEdit ? details : wEdit ? `<form class="ig-tc-edit" data-ig-wt><label for="igW">New weight in lb, then Enter</label><input id="igW" type="number" inputmode="decimal" step="0.1" min="60" max="700" value="${w || ''}" autocomplete="off"></form>`
     : hEdit ? `<form class="ig-tc-edit" data-ig-ht><label for="igH">Your height, then Enter</label><input id="igH" type="text" maxlength="20" placeholder="Like 5 ft 10" value="${esc((c.intake || {}).height || '')}" autocomplete="off"></form>` : '';
-  const hero = `<section class="ig-me ig-tc">${c.avatar ? `<img class="ig-me-img" src="${esc(c.avatar)}" alt="">` : `<button class="ig-me-ini" type="button" data-ig="avatar"><span class="disp">${ini}</span><small>Add your photo</small></button>`}
+  const hero = `<section class="ig-me ig-tc${dEdit ? ' is-editing' : ''}">${c.avatar ? `<img class="ig-me-img" src="${esc(c.avatar)}" alt="">` : `<button class="ig-me-ini" type="button" data-ig="avatar"><span class="disp">${ini}</span><small>Add your photo</small></button>`}
     <div class="ig-tc-frame" aria-hidden="true"></div>
     <header class="ig-tc-top"><h1 class="disp">${esc(c.name)}</h1>
-      <div class="ig-tc-stats">${stat('wt', 'Weight', w ? String(w) : '', 'lb')}${stat('ht', 'Height', htTxt, '')}${fixed('Age', age ? String(age) : '', '')}${fixed('BMR', bmr ? fmtN(bmr) : '', 'cal')}</div>${editing}</header>
+      <div class="ig-tc-stats">${stat('wt', 'Weight', w ? String(w) : '', 'lb')}${stat('ht', 'Height', htTxt, '')}${stat('det', 'Age', age ? String(age) : '', '')}${stat('det', 'BMR', bmr ? fmtN(bmr) : '', 'cal')}</div>${editing}</header>
     <footer class="ig-tc-foot"><small>Goal</small><strong class="disp">${esc(G.goal || 'Set with your coach')}</strong>${G.why ? `<p>${esc(G.why)}</p>` : ''}
       <p class="ig-tc-prog"><span>${p ? esc(p.name) : 'Program on the way'}</span><span>${p ? 'Week ' + wk + ' of ' + (p.weeks || 12) : 'Your coach is building it'}</span></p></footer></section>`;
   const plan = p ? weekPlan(p) : Array(7).fill(-1), mon = new Date(now); mon.setDate(now.getDate() - wdNow());

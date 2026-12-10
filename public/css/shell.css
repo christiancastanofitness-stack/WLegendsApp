@@ -179,3 +179,11 @@ body.wl-calling{overflow:hidden}
 .ig-tc-stat small{flex-basis:100%;margin-bottom:2px}.ig-tc-stat b{font-size:clamp(26px,8vw,34px)!important}
 .ig-tc-stats{width:42%!important;max-width:none!important}.ig-tc-edit{width:62%}
 .ig-tc-stat,.ig-tc-stat:last-child{border:0!important;padding:5px 0!important}
+/* the client card's details form: weight, height, age and sex for the metabolic rate */
+.ig-tc-det{width:auto!important;margin-top:12px;padding:14px;background:rgba(8,8,8,.88);display:grid;gap:4px;text-shadow:none}
+.ig-tc-det p{margin:0 0 6px;font-size:13px}.ig-tc-det label{margin-top:6px}
+.ig-tc-det input[type=number],.ig-tc-det input[type=text]{height:42px;font-size:22px}
+.ig-tc-det fieldset{border:0;margin:8px 0 4px;padding:0;display:flex;gap:18px;align-items:center}.ig-tc-det legend{float:left;margin-right:6px;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.ig-tc-det fieldset label{display:flex;align-items:center;gap:6px;margin:0;font-size:15px;font-weight:400;letter-spacing:0;text-transform:none}
+.ig-tc-det input[type=radio]{width:20px;height:20px;accent-color:#fff}
+.ig-tc.is-editing .ig-tc-foot{display:none}.ig-tc.is-editing .ig-tc-stats{display:none!important}.ig-tc-det{position:relative;z-index:4}
