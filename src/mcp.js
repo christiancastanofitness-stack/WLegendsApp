@@ -104,7 +104,8 @@ async function call(env, coach, name, a) {
     await saveClient(env, c); await logWrite(env, coach, 'log_session', { client: c.id, name: c.name, date: d });
     return text(`Logged ${b.w.t} for ${c.name} on ${b.w.day} ${d}. It replaced that day on their program (week ${placed.week}), so it shows in their app with a video for each exercise and the weights used.`
       + (b.unknown.length ? ` Not in the exercise library, showing the video coming soon clip: ${b.unknown.join(', ')}. Add them with add_exercise if they should be in the library.` : '')
-      + (b.soon.length ? ` No demo filmed yet: ${b.soon.join(', ')}.` : ''));
+      + (b.soon.length ? ` No demo filmed yet: ${b.soon.join(', ')}.` : '')
+      + ((n => n.length ? ` No reps were given for ${n.join(', ')}. If the coach said them, call log_session again for this date with the reps included.` : '')(b.w.items.filter(it => it.sets.every(x => !String(x.v || '').trim())).map(it => it.ex))));
   }
   if (name === 'add_coach_note') {
     const note = String(a.note || '').trim().slice(0, 1000); if (!note) return { ...text('The note is empty.'), isError: true };

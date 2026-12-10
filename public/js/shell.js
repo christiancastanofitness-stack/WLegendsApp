@@ -281,7 +281,7 @@ function homeView(c) {
       <div class="ig-me-stats">
       ${wEdit ? `<form class="ig-wt" data-ig-wt><label for="igW">New weight, then Enter</label><input id="igW" type="number" inputmode="decimal" step="0.1" min="60" max="700" value="${w || ''}" autocomplete="off"></form>`
         : `<button class="ig-wt" type="button" data-ig="wt" aria-label="Update your weight${w ? ', now ' + w + ' pounds' : ''}"><small>Weight <i>Update</i></small><span><b class="disp">${w || '000'}</b> LB</span></button>`}
-      ${hEdit ? `<form class="ig-wt" data-ig-ht><label for="igH">Height, then Enter</label><input id="igH" type="text" inputmode="text" maxlength="20" placeholder="5 ft 10" value="${esc((c.intake || {}).height || '')}" autocomplete="off"></form>`
+      ${hEdit ? `<form class="ig-wt" data-ig-ht><label for="igH">Height, then Enter</label><input id="igH" type="text" inputmode="text" maxlength="20" placeholder="Like 5 ft 10" value="${esc((c.intake || {}).height || '')}" autocomplete="off"></form>`
         : `<button class="ig-wt" type="button" data-ig="ht" aria-label="${ht ? 'Your height, ' + esc(ht) + '. Tap to change' : 'Add your height'}"><small>Height <i>${ht ? 'Edit' : 'Add'}</i></small><span><b class="disp">${ht ? esc(ht.replace(' ft ', "'")) + (/ ft /.test(ht) ? '"' : '') : '0\'00"'}</b></span></button>`}</div>
       <div class="ig-me-goal"><small>Goal</small><strong class="disp">${esc(G.goal || 'Set with your coach')}</strong>${G.why ? `<p>${esc(G.why)}</p>` : ''}</div></div></section>`;
   const plan = p ? weekPlan(p) : Array(7).fill(-1), mon = new Date(now); mon.setDate(now.getDate() - wdNow());
@@ -354,14 +354,16 @@ function panel(c) {
 function setsReps(c, it) {
   const s = it.sets || [], unit = v => v.kind === 'time' ? (+v.v >= 60 && +v.v % 60 === 0 ? +v.v / 60 + ' min' : v.v + ' s') : v.kind === 'dist' ? (+v.v >= 1000 && +v.v % 1000 === 0 ? +v.v / 1000 + ' km' : v.v + ' m') : v.v + (/^[\d\s.]+(to\s*[\d.]+)?$/i.test(String(v.v)) ? ' reps' : '');
   if (!s.length) { const m = /^(\d+)\s*x\s*(.+)$/i.exec(it.rx || rxOf(c, { name: it.ex, pattern: (D().byName(it.ex) || {}).pattern }) || ''); return m ? `${m[1]} sets x ${m[2]}${/^[\d\s.]+(to\s*[\d.]+)?$/i.test(m[2]) ? ' reps' : ''}` : (it.rx || ''); }
-  const same = s.every(v => v.v === s[0].v && v.kind === s[0].kind), n = s.length + (s.length === 1 ? ' set' : ' sets');
-  return same ? `${n} x ${unit(s[0])}` : `${n} x ${s.map(v => v.v).join(', ')}${s[0].kind === 'reps' ? ' reps' : s[0].kind === 'time' ? ' s' : ' m'}`;
+  const n = s.length + (s.length === 1 ? ' set' : ' sets'), has = s.filter(v => String(v.v || '').trim()), same = has.length && has.every(v => v.v === has[0].v && v.kind === has[0].kind);
+  /* a logged set can come without reps (a pyramid sent as weights only): then the sets stand alone and the weights follow */
+  const base = !has.length ? n : same ? `${n} x ${unit(has[0])}` : `${n} x ${has.map(v => v.v).join(', ')}${has[0].kind === 'reps' ? ' reps' : has[0].kind === 'time' ? ' s' : ' m'}`;
+  const ws = s.map(v => +v.w || 0);
+  return ws.some(Boolean) && s.some(v => v.done) ? `${base} · ${ws.every(w => w === ws[0]) ? ws[0] : ws.map(w => w || 'BW').join(', ')} lb` : base;
 }
 function workoutPane(c) {
   const day = todayDay(c), i = selIx(c);
   if (!day) return `<div class="ig-pad ig-empty"><h2>Your program is on the way</h2><p>Your coach is building it. Explore the exercise library in Search while you wait.</p></div>`;
-  const done = day.done, did = it => { const s = it.sets || [], u = v => v.kind === 'time' ? v.v + ' s' : v.kind === 'dist' ? v.v + ' m' : v.v, same = s.length && s.every(v => v.v === s[0].v && v.w === s[0].w);
-    return same ? s.length + ' x ' + u(s[0]) + (s[0].w ? ' at ' + s[0].w + ' lb' : '') : s.map(v => u(v) + (v.w ? ' x ' + v.w : '')).join(' · ') + (s.some(v => v.w) ? ' lb' : ''); };
+  const done = day.done, did = it => setsReps(c, it);
   return `<div class="ig-pad ig-hero"><p class="soft small">${done ? 'Done · logged with ' + esc(W().first(done.by || 'your coach')) : esc(day.n || '')} · ${(day.items || []).length} exercises</p><h1>${esc(day.t)}</h1>${day.note ? `<p style="margin-top:8px">${esc(day.note)}</p>` : ''}
       <ol class="ig-plan" aria-label="Sets and reps for each exercise">${(day.items || []).map((it, k) => `<li><span class="disp">${k + 1}</span><strong>${esc(it.ex)}</strong><em>${esc(setsReps(c, it))}</em></li>`).join('')}</ol></div>
     ${(day.items || []).map((it, k) => { const x = D().byName(it.ex), s0 = (it.sets || [])[0] || {}, rest = +s0.rest, rx = done ? did(it) : [it.rx, s0.w ? s0.w + ' lb' : '', rest ? 'rest ' + (rest >= 60 ? Math.floor(rest / 60) + ':' + String(rest % 60).padStart(2, '0') : rest + ' s') : ''].filter(Boolean).join(' · '); return `<article class="ig-post">

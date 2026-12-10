@@ -19,7 +19,7 @@ const fmtSet = v => v.kind === 'time' ? (+v.v >= 60 && +v.v % 60 === 0 ? +v.v / 
 /** One exercise's sets as "4 x 8" and "135 lb", or set by set when they differ. */
 function describe(sets) {
   const vals = sets.map(fmtSet), ws = sets.map(s => +s.w || 0);
-  const sr = vals.every(v => v === vals[0]) ? `${sets.length} x ${vals[0]}` : vals.join(', ');
+  const sr = !vals.some(v => v.trim()) ? `${sets.length} ${sets.length === 1 ? 'set' : 'sets'}` : vals.every(v => v === vals[0]) ? `${sets.length} x ${vals[0]}` : vals.map(v => v || '-').join(', ');
   const load = !ws.some(Boolean) ? '' : ws.every(w => w === ws[0]) ? `${num(ws[0])} lb` : ws.map(w => w ? num(w) : 'BW').join(', ') + ' lb';
   return { sr, load };
 }
