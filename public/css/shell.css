@@ -146,3 +146,6 @@ body.wl-calling{overflow:hidden}
 .ig-mac span{display:flex;flex-direction:column;gap:2px;border-left:2px solid #fff;padding-left:8px}
 .ig-mac b{font-size:32px;line-height:1;padding-right:.06em}.ig-mac b i{font-size:16px;font-style:italic;margin-left:2px}
 .ig-mac em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+/* home: the day's workout over the Bam Bam deadlift film, with the intention for the day */
+.ig-wo{gap:8px;padding-bottom:18px}.ig-wo .disp{font-size:clamp(34px,10vw,44px)!important;line-height:.95!important;padding-right:.06em}
+.ig-why{font-size:14px;line-height:1.4;color:#f0f0f0;max-width:34ch;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}

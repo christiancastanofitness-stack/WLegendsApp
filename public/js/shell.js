@@ -270,6 +270,13 @@ function saveWeight(c, v) {
   const n = N.nutri(c), t = W().today(); n.weights = (n.weights || []).filter(x => x.d !== t); n.weights.push({ d: t, w });
   W().save(); rerender(); W().toast('Weight saved. Your coach sees it too.');
 }
+/** The intention behind the day: the coach's note for the day, or a line built from its main lifts. */
+function intentOf(day) {
+  const note = String(day.note || '').trim(); if (note) return note.length > 160 ? note.slice(0, 157).replace(/\s+\S*$/, '') + '...' : note;
+  const names = (day.items || []).map(it => it.ex).filter(Boolean); if (!names.length) return '';
+  const lead = names.slice(0, 2).join(' and '), rest = names.length - 2;
+  return `Built around ${lead}${rest > 0 ? `, with ${rest} more ${rest === 1 ? 'move' : 'moves'} to finish the work` : ''}. Move with intent and own every rep.`;
+}
 function homeView(c) {
   const p = prog(c), wk = p ? Math.max(1, Math.min(p.weeks || 12, p.start ? Math.floor((W().pd(W().today()) - W().pd(p.start)) / 864e5 / 7) + 1 : p.week || 1)) : 0;
   const day = todayDay(c), x = mediaOf(day), M = meals(c), sw = selW(), now = new Date(), w = weightOf(c), h = now.getHours();
@@ -295,7 +302,12 @@ function homeView(c) {
       <span class="ig-cap"><span class="disp">${esc(title)}</span><span class="ig-rx">${esc(sub)}</span>${extra}</span><span class="ig-swipe" aria-hidden="true">Swipe ${svg('next', false, 18)}</span></button></article>`;
   const work = !p ? `<article class="ig-post ig-rest"><span class="ig-pill">Your program</span><h2 class="disp">On the way</h2><p>Your coach is building it. Explore the exercise library in Search while you wait.</p></article>`
     : !day ? `<article class="ig-post ig-rest"><h2 class="disp">Rest day</h2><p>Walk, stretch, sleep well and hit your protein.</p></article>`
-    : card('workout', x ? vid(x) : `<img class="ig-cover" src="media/hype-reel-poster.jpg" alt="">`, day.done ? 'Done' : '', day.t, `${(day.items || []).length} exercises${day.done ? ' · logged with your coach' : day.n ? ' · ' + day.n : ''}`);
+    : `<article class="ig-post ig-card" data-swipe="workout">
+      <button class="ig-media" type="button" data-ig="panel" data-k="workout" aria-label="Open ${esc(pill)}: ${esc(day.t)}">
+        <video class="ig-cover" src="media/bambam-deadlift.mp4" poster="media/bambam-deadlift.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
+        ${day.done ? '<span class="ig-pill">Done</span>' : ''}<span class="ig-swipe" aria-hidden="true">Videos ${svg('next', false, 18)}</span>
+        <span class="ig-cap ig-wo"><span class="disp">${esc(day.t)}</span><span class="ig-why">${esc(intentOf(day))}</span>
+          <span class="ig-rx">${(day.items || []).length} exercises${day.done ? ' · logged with your coach' : ''}</span></span></button></article>`;
   return `<div class="ig-feed" id="igFeed">${hero}${strip}${heading}${work}
     ${M && M.plan ? `<article class="ig-post ig-card" data-swipe="nutrition">
       <button class="ig-media ig-bw" type="button" data-ig="panel" data-k="nutrition" aria-label="Open today's meals: ${fmtN(M.plan.kcal)} calories, ${Math.round(M.plan.p)} g protein, ${Math.round(M.plan.f)} g fat, ${Math.round(M.plan.c)} g carbs">
