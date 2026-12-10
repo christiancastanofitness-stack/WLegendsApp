@@ -172,3 +172,9 @@ body.wl-calling{overflow:hidden}
 .ig-tc-prog{display:flex!important;justify-content:space-between;gap:10px;max-width:none!important;margin-top:14px!important;padding-top:10px;border-top:1px solid rgba(255,255,255,.85);font-size:11px!important;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 .ig-tc-prog span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.ig-tc-prog span:last-child{flex:none}
 .ig-tc .ig-me-ini{z-index:0}
+/* the stats stack down the left side of the card */
+.ig-tc-stats{display:flex!important;flex-direction:column;width:max-content;max-width:46%;margin-top:16px;border:0!important}
+.ig-tc-stat{flex-direction:row!important;flex-wrap:wrap;align-items:baseline!important;column-gap:6px;row-gap:0;padding:7px 0 8px!important;border:0!important;border-top:1px solid rgba(255,255,255,.7)!important}
+.ig-tc-stat:last-child{border-bottom:1px solid rgba(255,255,255,.7)!important}
+.ig-tc-stat small{flex-basis:100%;margin-bottom:2px}.ig-tc-stat b{font-size:clamp(26px,8vw,34px)!important}
+.ig-tc-stats{width:42%!important;max-width:none!important}.ig-tc-edit{width:62%}

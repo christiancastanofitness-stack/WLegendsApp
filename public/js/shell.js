@@ -298,7 +298,7 @@ function homeView(c) {
     : hEdit ? `<form class="ig-tc-edit" data-ig-ht><label for="igH">Your height, then Enter</label><input id="igH" type="text" maxlength="20" placeholder="Like 5 ft 10" value="${esc((c.intake || {}).height || '')}" autocomplete="off"></form>` : '';
   const hero = `<section class="ig-me ig-tc">${c.avatar ? `<img class="ig-me-img" src="${esc(c.avatar)}" alt="">` : `<button class="ig-me-ini" type="button" data-ig="avatar"><span class="disp">${ini}</span><small>Add your photo</small></button>`}
     <div class="ig-tc-frame" aria-hidden="true"></div>
-    <header class="ig-tc-top"><p class="ig-tc-hi">${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}, ${esc(W().first(c.name))}</p><h1 class="disp">${esc(c.name)}</h1>
+    <header class="ig-tc-top"><h1 class="disp">${esc(c.name)}</h1>
       <div class="ig-tc-stats">${stat('wt', 'Weight', w ? String(w) : '', 'lb')}${stat('ht', 'Height', htTxt, '')}${fixed('Age', age ? String(age) : '', '')}${fixed('BMR', bmr ? fmtN(bmr) : '', 'cal')}</div>${editing}</header>
     <footer class="ig-tc-foot"><small>Goal</small><strong class="disp">${esc(G.goal || 'Set with your coach')}</strong>${G.why ? `<p>${esc(G.why)}</p>` : ''}
       <p class="ig-tc-prog"><span>${p ? esc(p.name) : 'Program on the way'}</span><span>${p ? 'Week ' + wk + ' of ' + (p.weeks || 12) : 'Your coach is building it'}</span></p></footer></section>`;
