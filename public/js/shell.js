@@ -297,7 +297,13 @@ function homeView(c) {
     : !day ? `<article class="ig-post ig-rest"><h2 class="disp">Rest day</h2><p>Walk, stretch, sleep well and hit your protein.</p></article>`
     : card('workout', x ? vid(x) : `<img class="ig-cover" src="media/hype-reel-poster.jpg" alt="">`, day.done ? 'Done' : '', day.t, `${(day.items || []).length} exercises${day.done ? ' · logged with your coach' : day.n ? ' · ' + day.n : ''}`);
   return `<div class="ig-feed" id="igFeed">${hero}${strip}${heading}${work}
-    ${card('nutrition', `<video class="ig-cover" src="media/bambam-kitchen.mp4" poster="media/bambam-kitchen.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>`, 'Nutrition', 'Today\'s meals', M && M.plan ? `${fmtN(M.plan.kcal)} calories · ${Math.round(M.plan.p)} g protein` : M && M.review ? 'Your coach sets your numbers with you' : 'Set up your plan', thumbs)}
+    ${M && M.plan ? `<article class="ig-post ig-card" data-swipe="nutrition">
+      <button class="ig-media ig-bw" type="button" data-ig="panel" data-k="nutrition" aria-label="Open today's meals: ${fmtN(M.plan.kcal)} calories, ${Math.round(M.plan.p)} g protein, ${Math.round(M.plan.f)} g fat, ${Math.round(M.plan.c)} g carbs">
+        <video class="ig-cover" src="media/bambam-kitchen.mp4" poster="media/bambam-kitchen.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
+        <span class="ig-pill">Nutrition</span><span class="ig-swipe" aria-hidden="true">Meals ${svg('next', false, 18)}</span>
+        <span class="ig-cap ig-macro"><small>Target calories</small><span class="disp ig-kcal">${fmtN(M.plan.kcal)}</span>
+          <small>Macros</small><span class="ig-mac">${[['Protein', M.plan.p], ['Fats', M.plan.f], ['Carbs', M.plan.c]].map(([n, g]) => `<span><b class="disp">${Math.round(g)}<i>g</i></b><em>${n}</em></span>`).join('')}</span></span></button></article>`
+    : card('nutrition', `<video class="ig-cover" src="media/bambam-kitchen.mp4" poster="media/bambam-kitchen.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>`, 'Nutrition', 'Today\'s meals', M && M.plan ? `${fmtN(M.plan.kcal)} calories · ${Math.round(M.plan.p)} g protein` : M && M.review ? 'Your coach sets your numbers with you' : 'Set up your plan', thumbs)}
     ${reviewCard(c)}
     <p class="ig-more soft small">If it doesn't challenge you, it doesn't change you.</p></div>${panel(c)}${sheet(c)}`;
 }
