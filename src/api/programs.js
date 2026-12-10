@@ -124,3 +124,55 @@ export async function addExercise(env, a, coach) {
   await env.MEDIA.put('data/library.json', JSON.stringify(L), { httpMetadata: { contentType: 'application/json' } });
   return { x: { id, name, video: false } };
 }
+
+/* ---------- a session the coach's AI logged: what the client actually did, written into their program on that date ---------- */
+/** Turn logged exercises into a day in the app's workout shape. Unlike a program, any name is allowed:
+    names the library knows get their demo video, the rest show the video coming soon clip. Reps and load can be one value or one per set. */
+export function buildLoggedDay(lib, a, date, by) {
+  const list = Array.isArray(a.exercises) ? a.exercises.filter(e => e && String(e.exercise || '').trim()) : [];
+  if (!list.length) return { err: 'List the exercises that were done, each with its sets, reps and load.' };
+  const groups = {}, gmap = {}, items = [], soon = [], unknown = [];
+  list.slice(0, 40).forEach(e => {
+    const r = resolve(lib, e.exercise), name = r.x ? r.x.name : String(e.exercise).trim().slice(0, 60);
+    if (!r.x) unknown.push(name); else if (!r.x.video) soon.push(name);
+    let g = null; const gk = e.group != null && e.group !== '' ? String(e.group) : '';
+    if (gk) { g = gmap[gk] || (gmap[gk] = uid('g')); groups[g] = groups[g] || { rounds: Math.max(1, Math.min(50, +e.sets || 3)), rest: 60 }; }
+    const repsList = Array.isArray(e.reps) ? e.reps : null, loadList = Array.isArray(e.load) ? e.load : null;
+    const n = Math.max(1, Math.min(50, Math.round(+e.sets || (repsList && repsList.length) || (loadList && loadList.length) || 1)));
+    const rest = e.rest_seconds === '' || e.rest_seconds == null ? '' : Math.max(0, Math.min(900, Math.round(+e.rest_seconds) || 0)), notes = [];
+    const sets = Array.from({ length: n }, (_, i) => {
+      const L = loadOf(loadList ? loadList[Math.min(i, loadList.length - 1)] : e.load, e.unit); if (L.text && !notes.includes(L.text)) notes.push(L.text);
+      return { ...setOf(repsList ? repsList[Math.min(i, repsList.length - 1)] : e.reps), w: L.w, rest, done: true };
+    });
+    const note = [...notes, String(e.note || '').trim()].filter(Boolean).join('. ').slice(0, 300);
+    items.push({ id: uid('x'), exId: r.x ? r.x.id : null, ex: name, sets, group: g, section: null, note, rpe: e.rpe ? Math.max(1, Math.min(10, +e.rpe)) : '', tempo: String(e.tempo || '').slice(0, 12), rx: rxOf(sets) });
+  });
+  const day = DAYS[(new Date(date + 'T12:00:00Z').getUTCDay() + 6) % 7], title = String(a.title || 'Session').trim().slice(0, 60);
+  return { w: { id: uid('w'), n: day, day, name: title, t: title, note: String(a.details || '').trim().slice(0, 300), mins: +a.minutes || '', sections: [], groups, items,
+    done: { d: date, by, rpe: a.effort ? Math.max(1, Math.min(10, +a.effort)) : '' } }, soon, unknown };
+}
+/** Put a logged day into the program on its date, replacing whatever was planned for that day.
+    Returns { week } (1 based) or { err }. A client with no program gets a simple training log program to hold it. */
+export function placeDay(c, date, w) {
+  const mon = d => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7); return t.toISOString().slice(0, 10); };
+  if (!c.program || !Array.isArray(c.program.days) && !Array.isArray(c.program.plan)) {
+    c.program = { name: 'Training log', note: '', start: mon(date), weeks: 1, week: 1, phases: [{ n: 'Training log', w: 'Week 1' }], phase: 0, days: [], plan: [[]],
+      cardio: { z2: 120, hard: 1, hr: 'zone 2' }, corrective: [], flags: [], recovery: [], protein: null, published: true, src: 'ai' };
+  }
+  const p = c.program; if (!p.start) p.start = mon(date);
+  const cur = Math.max(1, p.week || 1), plan = (Array.isArray(p.plan) && p.plan.length ? p.plan : [p.days || []]).map((d, i) => i === cur - 1 && Array.isArray(p.days) ? p.days : d);
+  const wi = Math.floor((Date.parse(mon(date)) - Date.parse(mon(p.start))) / 6048e5);
+  if (wi < 0) return { err: `That date is before ${c.name}'s program starts (${p.start}).` };
+  if (wi > 103) return { err: 'That date is too far past the program.' };
+  while (plan.length <= wi) plan.push([]);
+  /* days the coach named Day 1, Day 2... sit on the weekdays the app spreads them over: name them so the logged day replaces the right one */
+  const SPREAD = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] }, wk = plan[wi] || [];
+  const named = wk.map(x => DAYS.findIndex(n => new RegExp('\\b' + n.slice(0, 3), 'i').test((x.n || '') + ' ' + (x.day || ''))));
+  if (wk.length && wk.length <= 7 && !named.every(i => i >= 0)) wk.forEach((x, i) => { x.day = DAYS[SPREAD[wk.length][i]]; });
+  else wk.forEach((x, i) => { if (!x.day && named[i] >= 0) x.day = DAYS[named[i]]; });
+  plan[wi] = DAYS.map(n => n === w.day ? w : (plan[wi] || []).find(x => (x.day || x.n) === n)).filter(Boolean);
+  p.plan = plan; p.weeks = Math.max(+p.weeks || 0, plan.length);
+  if (wi === cur - 1 || plan.length === 1) p.days = JSON.parse(JSON.stringify(plan[wi]));
+  if (!p.published) p.published = true;
+  return { week: wi + 1 };
+}

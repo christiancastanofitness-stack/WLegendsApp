@@ -252,7 +252,7 @@ function homeView(c) {
         : `<button class="ig-wt" type="button" data-ig="wt" aria-label="Update your weight${w ? ', now ' + w + ' pounds' : ''}"><small>Weight · tap to update</small><span><b class="disp">${w || '000'}</b> LB</span></button>`}</div></div></section>`;
   const plan = p ? weekPlan(p) : Array(7).fill(-1), mon = new Date(now); mon.setDate(now.getDate() - wdNow());
   const strip = `<nav class="ig-week" aria-label="This week">${WD.map((n, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const today = i === wdNow(), rest = plan[i] < 0;
-    return `<button type="button" data-ig="day" data-w="${i}" aria-pressed="${i === sw}" class="${today ? 'today' : ''}" aria-label="${n}${p ? (rest ? ', rest day' : ', ' + esc(p.days[plan[i]].t)) : ''}"><small>${n.slice(0, 3).toUpperCase()}</small><b class="disp">${d.getDate()}</b><i>${today ? 'Today' : p && rest ? 'Rest' : ''}</i></button>`; }).join('')}</nav>`;
+    return `<button type="button" data-ig="day" data-w="${i}" aria-pressed="${i === sw}" class="${today ? 'today' : ''}" aria-label="${n}${p ? (rest ? ', rest day' : ', ' + esc(p.days[plan[i]].t)) : ''}"><small>${n.slice(0, 3).toUpperCase()}</small><b class="disp">${d.getDate()}</b><i>${!rest && p && p.days[plan[i]].done ? 'Done' : today ? 'Today' : p && rest ? 'Rest' : ''}</i></button>`; }).join('')}</nav>`;
   const pill = sw === wdNow() ? "Today's workout" : WD[sw] + "'s workout";
   const thumbs = M && M.items ? `<span class="ig-thumbs">${M.items.slice(0, 4).map(it => `<img src="${PX(DISH[it.r.id] || CATPIC[it.r.cat], 200)}" alt="">`).join('')}</span>` : '';
   const card = (k, media, pill, title, sub, extra = '') => `<article class="ig-post ig-card" data-swipe="${k}">
@@ -260,7 +260,7 @@ function homeView(c) {
       <span class="ig-cap"><span class="disp">${esc(title)}</span><span class="ig-rx">${esc(sub)}</span>${extra}</span><span class="ig-swipe" aria-hidden="true">Swipe ${svg('next', false, 18)}</span></button></article>`;
   const work = !p ? `<article class="ig-post ig-rest"><span class="ig-pill">Your program</span><h2 class="disp">On the way</h2><p>Your coach is building it. Explore the exercise library in Search while you wait.</p></article>`
     : !day ? `<article class="ig-post ig-rest"><span class="ig-pill">${WD[sw]}</span><h2 class="disp">Rest day</h2><p>Walk, stretch, sleep well and hit your protein.</p></article>`
-    : card('workout', x ? vid(x) : `<img class="ig-cover" src="media/hype-reel-poster.jpg" alt="">`, pill, day.t, `${(day.items || []).length} exercises${day.n ? ' · ' + day.n : ''}`);
+    : card('workout', x ? vid(x) : `<img class="ig-cover" src="media/hype-reel-poster.jpg" alt="">`, day.done ? 'Done · ' + pill : pill, day.t, `${(day.items || []).length} exercises${day.done ? ' · logged with your coach' : day.n ? ' · ' + day.n : ''}`);
   return `<div class="ig-feed" id="igFeed">${hero}${strip}${work}
     ${card('nutrition', `<img class="ig-cover" src="${PX(NUTRI_COVER)}" alt="">`, 'Nutrition', 'Today\'s meals', M && M.plan ? `${fmtN(M.plan.kcal)} calories · ${Math.round(M.plan.p)} g protein` : M && M.review ? 'Your coach sets your numbers with you' : 'Set up your plan', thumbs)}
     <p class="ig-more soft small">If it doesn't challenge you, it doesn't change you.</p></div>${panel(c)}${sheet(c)}`;
@@ -287,12 +287,14 @@ function panel(c) {
 function workoutPane(c) {
   const day = todayDay(c), i = selIx(c);
   if (!day) return `<div class="ig-pad ig-empty"><h2>Your program is on the way</h2><p>Your coach is building it. Explore the exercise library in Search while you wait.</p></div>`;
-  return `<div class="ig-pad ig-hero"><p class="soft small">${esc(day.n || '')} · ${(day.items || []).length} exercises</p><h1>${esc(day.t)}</h1>${day.note ? `<p style="margin-top:8px">${esc(day.note)}</p>` : ''}</div>
-    ${(day.items || []).map((it, k) => { const x = D().byName(it.ex), s0 = (it.sets || [])[0] || {}, rest = +s0.rest, rx = [it.rx, s0.w ? s0.w + ' lb' : '', rest ? 'rest ' + (rest >= 60 ? Math.floor(rest / 60) + ':' + String(rest % 60).padStart(2, '0') : rest + ' s') : ''].filter(Boolean).join(' · '); return `<article class="ig-post">
+  const done = day.done, did = it => { const s = it.sets || [], u = v => v.kind === 'time' ? v.v + ' s' : v.kind === 'dist' ? v.v + ' m' : v.v, same = s.length && s.every(v => v.v === s[0].v && v.w === s[0].w);
+    return same ? s.length + ' x ' + u(s[0]) + (s[0].w ? ' at ' + s[0].w + ' lb' : '') : s.map(v => u(v) + (v.w ? ' x ' + v.w : '')).join(' · ') + (s.some(v => v.w) ? ' lb' : ''); };
+  return `<div class="ig-pad ig-hero"><p class="soft small">${done ? 'Done · logged with ' + esc(W().first(done.by || 'your coach')) : esc(day.n || '')} · ${(day.items || []).length} exercises</p><h1>${esc(day.t)}</h1>${day.note ? `<p style="margin-top:8px">${esc(day.note)}</p>` : ''}</div>
+    ${(day.items || []).map((it, k) => { const x = D().byName(it.ex), s0 = (it.sets || [])[0] || {}, rest = +s0.rest, rx = done ? did(it) : [it.rx, s0.w ? s0.w + ' lb' : '', rest ? 'rest ' + (rest >= 60 ? Math.floor(rest / 60) + ':' + String(rest % 60).padStart(2, '0') : rest + ' s') : ''].filter(Boolean).join(' · '); return `<article class="ig-post">
       ${x ? `<button class="ig-media" type="button" data-ig="open" data-id="${esc(x.id)}" aria-label="Open ${esc(it.ex)}">${vid(showV(x))}<span class="ig-num">${k + 1}</span><span class="ig-cap"><span class="disp">${esc(it.ex)}</span><span class="ig-rx">${esc(rx)}</span></span></button>`
         : `<div class="ig-media" style="cursor:default">${vid(showV(null, it.ex))}<span class="ig-num">${k + 1}</span><span class="ig-cap"><span class="disp">${esc(it.ex)}</span><span class="ig-rx">${esc(rx)}</span></span></div>`}
       ${it.note ? `<p class="ig-text"><strong>Coach:</strong> ${esc(it.note)}</p>` : ''}${x ? `<p class="ig-text">${esc(capOf(x))}</p>` : ''}</article>`; }).join('')}
-    <div class="ig-stick"><button class="btn" type="button" data-ig="start" data-i="${i}">Start workout</button></div>`;
+    ${done ? '' : `<div class="ig-stick"><button class="btn" type="button" data-ig="start" data-i="${i}">Start workout</button></div>`}`;
 }
 let recipe = null;
 function nutritionPane(c) {
