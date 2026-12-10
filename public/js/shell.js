@@ -128,6 +128,7 @@ document.addEventListener('click', e => {
   if (k === 'ask') { const x = D().exercise(id); openId = null; pane = null; draft = x ? `About ${x.name}: ` : ''; W().go('messages'); const i = $id('igMsg'); if (i) { i.focus(); i.setSelectionRange(draft.length, draft.length); } return; }
   if (k === 'start') { openId = null; pane = null; W().go('overview'); const s = document.querySelector(`[data-tr="pick"][data-i="${b.dataset.i}"]`); if (s && s.getAttribute('aria-pressed') !== 'true') s.click(); return; }
   if (k === 'day') { selDay = +b.dataset.w; return rerender(); }
+  if (k === 'ht') { hEdit = true; rerender(); const i = $id('igH'); if (i) { i.focus(); i.select(); i.addEventListener('blur', () => { if (hEdit) saveHeight(c, i.value); }); i.addEventListener('keydown', ev => { if (ev.key === 'Escape') { hEdit = false; rerender(); } }); } return; }
   if (k === 'wt') { wEdit = true; rerender(); const i = $id('igW'); if (i) { i.focus(); i.select(); i.addEventListener('blur', () => { if (wEdit) saveWeight(c, i.value); }); i.addEventListener('keydown', ev => { if (ev.key === 'Escape') { wEdit = false; rerender(); } }); } return; }
   if (k === 'avatar') { if (!W().previewing && W().pickAvatar) W().pickAvatar(c); return; }
   if (k === 'go') return drill(b.dataset.k, b.dataset.sec);
@@ -137,6 +138,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => { if (!on()) return; if (e.target.id === 'igQ') { q = e.target.value; const pos = e.target.selectionStart; W().render(); const i = $id('igQ'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } if (e.target.id === 'igMsg') draft = e.target.value; });
 document.addEventListener('submit', e => {
+  if (e.target.closest('[data-ig-ht]')) { e.preventDefault(); const c = W().current, i = $id('igH'); if (c && i && hEdit) saveHeight(c, i.value); return; }
   if (e.target.closest('[data-ig-wt]')) { e.preventDefault(); const c = W().current, i = $id('igW'); if (c && i && wEdit) saveWeight(c, i.value); return; }
   const f = e.target.closest('[data-ig-form]'); if (!f || !on()) return; e.preventDefault();
   const c = W().current, t = draft.trim(); if (!c || !t) return; X().ensure(c); c.msgs.push({ d: W().today(), x: t }); draft = ''; W().save(); W().render(); W().toast('Sent to your coach');
@@ -210,7 +212,7 @@ const dishPic = r => PX(DISH[r.id] || CATPIC[r.cat] || NUTRI_COVER, 700);
 const WD = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const PAT = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 const wdNow = () => (new Date().getDay() + 6) % 7;
-let selDay = null, wEdit = false;
+let selDay = null, wEdit = false, hEdit = false;
 /** Which program day falls on each weekday. Days named for a weekday keep it, otherwise the usual spread for that many days. */
 function weekPlan(p) {
   const out = Array(7).fill(-1), named = p.days.map(d => WD.findIndex(w => new RegExp('\\b' + w.slice(0, 3), 'i').test((d.n || '') + ' ' + (d.day || ''))));
@@ -235,6 +237,24 @@ function weightOf(c) {
   const all = [...((n && n.weights) || []), ...(c.metrics || [])].filter(m => m && m.w).sort((a, b) => a.d < b.d ? 1 : -1);
   return all.length ? Math.round(all[0].w * 10) / 10 : null;
 }
+/** Height as the client typed it at intake (5 ft 10, 5'10", 70 in, 178 cm), shown as feet and inches. */
+function heightOf(c) {
+  const t = String((c.intake || {}).height || '').toLowerCase().trim(); if (!t) return ''; let m, inch = 0;
+  if ((m = /(\d)\s*(?:ft|feet|foot|'|’)\s*(\d{1,2})?/.exec(t))) inch = +m[1] * 12 + (+m[2] || 0);
+  else if ((m = /(\d{3})\s*(?:cm)?/.exec(t)) && +m[1] >= 120 && +m[1] <= 230) inch = Math.round(+m[1] / 2.54);
+  else if ((m = /(\d{2})\s*(?:in|inches|")?$/.exec(t)) && +m[1] >= 48 && +m[1] <= 90) inch = +m[1];
+  return inch ? Math.floor(inch / 12) + ' ft ' + inch % 12 : t.slice(0, 12);
+}
+function saveHeight(c, v) {
+  hEdit = false; const t = String(v || '').trim().slice(0, 20);
+  if (t) { (c.intake = c.intake || {}).height = t; W().save(); W().toast('Height saved'); }
+  rerender();
+}
+/** The goal the client picked at intake, and what they said success looks like. */
+function goalOf(c) {
+  const q = c.intake || {}, g = (W().GOALS || []).find(v => v[0] === q.goal);
+  return { goal: g ? g[1] : '', why: String(q.success || '').trim() };
+}
 function saveWeight(c, v) {
   const N = window.WLNX, w = Math.round(parseFloat(v) * 10) / 10; wEdit = false;
   if (!(w > 60 && w < 700) || !N) return rerender();
@@ -245,23 +265,29 @@ function homeView(c) {
   const p = prog(c), wk = p ? Math.max(1, Math.min(p.weeks || 12, p.start ? Math.floor((W().pd(W().today()) - W().pd(p.start)) / 864e5 / 7) + 1 : p.week || 1)) : 0;
   const day = todayDay(c), x = mediaOf(day), M = meals(c), sw = selW(), now = new Date(), w = weightOf(c), h = now.getHours();
   const ini = esc((c.name || '?').split(/\s+/).map(v => v[0]).slice(0, 2).join(''));
+  const ht = heightOf(c), G = goalOf(c);
   const hero = `<section class="ig-me">${c.avatar ? `<img class="ig-me-img" src="${esc(c.avatar)}" alt="">` : `<button class="ig-me-ini" type="button" data-ig="avatar"><span class="disp">${ini}</span><small>Add your photo</small></button>`}
     <div class="ig-me-cap"><p class="ig-me-hi">${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}, ${esc(W().first(c.name))}</p><h1 class="disp">${esc(c.name)}</h1>
-      <div class="ig-me-row"><div class="ig-me-prog"><small>Program</small><strong>${p ? esc(p.name) : 'Your program is on the way'}</strong><span>${p ? 'Week ' + wk + ' of ' + (p.weeks || 12) : 'Your coach is building it'}</span></div>
+      <div class="ig-me-prog"><small>Program</small><strong>${p ? esc(p.name) : 'Your program is on the way'}</strong><span>${p ? 'Week ' + wk + ' of ' + (p.weeks || 12) : 'Your coach is building it'}</span></div>
+      <div class="ig-me-stats">
       ${wEdit ? `<form class="ig-wt" data-ig-wt><label for="igW">New weight, then Enter</label><input id="igW" type="number" inputmode="decimal" step="0.1" min="60" max="700" value="${w || ''}" autocomplete="off"></form>`
-        : `<button class="ig-wt" type="button" data-ig="wt" aria-label="Update your weight${w ? ', now ' + w + ' pounds' : ''}"><small>Weight · tap to update</small><span><b class="disp">${w || '000'}</b> LB</span></button>`}</div></div></section>`;
+        : `<button class="ig-wt" type="button" data-ig="wt" aria-label="Update your weight${w ? ', now ' + w + ' pounds' : ''}"><small>Weight <i>Update</i></small><span><b class="disp">${w || '000'}</b> LB</span></button>`}
+      ${hEdit ? `<form class="ig-wt" data-ig-ht><label for="igH">Height, then Enter</label><input id="igH" type="text" inputmode="text" maxlength="20" placeholder="5 ft 10" value="${esc((c.intake || {}).height || '')}" autocomplete="off"></form>`
+        : `<button class="ig-wt" type="button" data-ig="ht" aria-label="${ht ? 'Your height, ' + esc(ht) + '. Tap to change' : 'Add your height'}"><small>Height <i>${ht ? 'Edit' : 'Add'}</i></small><span><b class="disp">${ht ? esc(ht.replace(' ft ', "'")) + (/ ft /.test(ht) ? '"' : '') : '0\'00"'}</b></span></button>`}</div>
+      <div class="ig-me-goal"><small>Goal</small><strong class="disp">${esc(G.goal || 'Set with your coach')}</strong>${G.why ? `<p>${esc(G.why)}</p>` : ''}</div></div></section>`;
   const plan = p ? weekPlan(p) : Array(7).fill(-1), mon = new Date(now); mon.setDate(now.getDate() - wdNow());
   const strip = `<nav class="ig-week" aria-label="This week">${WD.map((n, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const today = i === wdNow(), rest = plan[i] < 0;
     return `<button type="button" data-ig="day" data-w="${i}" aria-pressed="${i === sw}" class="${today ? 'today' : ''}" aria-label="${n}${p ? (rest ? ', rest day' : ', ' + esc(p.days[plan[i]].t)) : ''}"><small>${n.slice(0, 3).toUpperCase()}</small><b class="disp">${d.getDate()}</b><i>${!rest && p && p.days[plan[i]].done ? 'Done' : today ? 'Today' : p && rest ? 'Rest' : ''}</i></button>`; }).join('')}</nav>`;
   const pill = sw === wdNow() ? "Today's workout" : WD[sw] + "'s workout";
+  const heading = p ? `<h2 class="ig-title disp">${pill}</h2>` : '';
   const thumbs = M && M.items ? `<span class="ig-thumbs">${M.items.slice(0, 4).map(it => `<img src="${PX(DISH[it.r.id] || CATPIC[it.r.cat], 200)}" alt="">`).join('')}</span>` : '';
   const card = (k, media, pill, title, sub, extra = '') => `<article class="ig-post ig-card" data-swipe="${k}">
-    <button class="ig-media" type="button" data-ig="panel" data-k="${k}" aria-label="Open ${esc(title)}">${media}<span class="ig-pill">${pill}</span>
+    <button class="ig-media ig-bw" type="button" data-ig="panel" data-k="${k}" aria-label="Open ${esc(title)}">${media}${pill ? `<span class="ig-pill">${pill}</span>` : ''}
       <span class="ig-cap"><span class="disp">${esc(title)}</span><span class="ig-rx">${esc(sub)}</span>${extra}</span><span class="ig-swipe" aria-hidden="true">Swipe ${svg('next', false, 18)}</span></button></article>`;
   const work = !p ? `<article class="ig-post ig-rest"><span class="ig-pill">Your program</span><h2 class="disp">On the way</h2><p>Your coach is building it. Explore the exercise library in Search while you wait.</p></article>`
-    : !day ? `<article class="ig-post ig-rest"><span class="ig-pill">${WD[sw]}</span><h2 class="disp">Rest day</h2><p>Walk, stretch, sleep well and hit your protein.</p></article>`
-    : card('workout', x ? vid(x) : `<img class="ig-cover" src="media/hype-reel-poster.jpg" alt="">`, day.done ? 'Done · ' + pill : pill, day.t, `${(day.items || []).length} exercises${day.done ? ' · logged with your coach' : day.n ? ' · ' + day.n : ''}`);
-  return `<div class="ig-feed" id="igFeed">${hero}${strip}${work}
+    : !day ? `<article class="ig-post ig-rest"><h2 class="disp">Rest day</h2><p>Walk, stretch, sleep well and hit your protein.</p></article>`
+    : card('workout', x ? vid(x) : `<img class="ig-cover" src="media/hype-reel-poster.jpg" alt="">`, day.done ? 'Done' : '', day.t, `${(day.items || []).length} exercises${day.done ? ' · logged with your coach' : day.n ? ' · ' + day.n : ''}`);
+  return `<div class="ig-feed" id="igFeed">${hero}${strip}${heading}${work}
     ${card('nutrition', `<img class="ig-cover" src="${PX(NUTRI_COVER)}" alt="">`, 'Nutrition', 'Today\'s meals', M && M.plan ? `${fmtN(M.plan.kcal)} calories · ${Math.round(M.plan.p)} g protein` : M && M.review ? 'Your coach sets your numbers with you' : 'Set up your plan', thumbs)}
     <p class="ig-more soft small">If it doesn't challenge you, it doesn't change you.</p></div>${panel(c)}${sheet(c)}`;
 }
@@ -284,12 +310,20 @@ function panel(c) {
   const body = pane === 'workout' ? workoutPane(c) : nutritionPane(c);
   return `<div class="ig-pane" id="igPane" role="dialog" aria-modal="true" aria-label="${esc(pane)}"><div class="ig-pane-h"><button class="ig-ic" type="button" data-ig="back" aria-label="Back">${svg('back')}</button><strong>${pane === 'nutrition' ? 'Nutrition' : selW() === wdNow() ? "Today's workout" : WD[selW()] + "'s workout"}</strong><span style="width:46px"></span></div><div class="ig-pane-b">${body}</div></div>`;
 }
+/** "4 sets x 8 reps" for one exercise: what to do, or what was done on a logged day. */
+function setsReps(c, it) {
+  const s = it.sets || [], unit = v => v.kind === 'time' ? (+v.v >= 60 && +v.v % 60 === 0 ? +v.v / 60 + ' min' : v.v + ' s') : v.kind === 'dist' ? (+v.v >= 1000 && +v.v % 1000 === 0 ? +v.v / 1000 + ' km' : v.v + ' m') : v.v + (/^[\d\s.]+(to\s*[\d.]+)?$/i.test(String(v.v)) ? ' reps' : '');
+  if (!s.length) { const m = /^(\d+)\s*x\s*(.+)$/i.exec(it.rx || rxOf(c, { name: it.ex, pattern: (D().byName(it.ex) || {}).pattern }) || ''); return m ? `${m[1]} sets x ${m[2]}${/^[\d\s.]+(to\s*[\d.]+)?$/i.test(m[2]) ? ' reps' : ''}` : (it.rx || ''); }
+  const same = s.every(v => v.v === s[0].v && v.kind === s[0].kind), n = s.length + (s.length === 1 ? ' set' : ' sets');
+  return same ? `${n} x ${unit(s[0])}` : `${n} x ${s.map(v => v.v).join(', ')}${s[0].kind === 'reps' ? ' reps' : s[0].kind === 'time' ? ' s' : ' m'}`;
+}
 function workoutPane(c) {
   const day = todayDay(c), i = selIx(c);
   if (!day) return `<div class="ig-pad ig-empty"><h2>Your program is on the way</h2><p>Your coach is building it. Explore the exercise library in Search while you wait.</p></div>`;
   const done = day.done, did = it => { const s = it.sets || [], u = v => v.kind === 'time' ? v.v + ' s' : v.kind === 'dist' ? v.v + ' m' : v.v, same = s.length && s.every(v => v.v === s[0].v && v.w === s[0].w);
     return same ? s.length + ' x ' + u(s[0]) + (s[0].w ? ' at ' + s[0].w + ' lb' : '') : s.map(v => u(v) + (v.w ? ' x ' + v.w : '')).join(' · ') + (s.some(v => v.w) ? ' lb' : ''); };
-  return `<div class="ig-pad ig-hero"><p class="soft small">${done ? 'Done · logged with ' + esc(W().first(done.by || 'your coach')) : esc(day.n || '')} · ${(day.items || []).length} exercises</p><h1>${esc(day.t)}</h1>${day.note ? `<p style="margin-top:8px">${esc(day.note)}</p>` : ''}</div>
+  return `<div class="ig-pad ig-hero"><p class="soft small">${done ? 'Done · logged with ' + esc(W().first(done.by || 'your coach')) : esc(day.n || '')} · ${(day.items || []).length} exercises</p><h1>${esc(day.t)}</h1>${day.note ? `<p style="margin-top:8px">${esc(day.note)}</p>` : ''}
+      <ol class="ig-plan" aria-label="Sets and reps for each exercise">${(day.items || []).map((it, k) => `<li><span class="disp">${k + 1}</span><strong>${esc(it.ex)}</strong><em>${esc(setsReps(c, it))}</em></li>`).join('')}</ol></div>
     ${(day.items || []).map((it, k) => { const x = D().byName(it.ex), s0 = (it.sets || [])[0] || {}, rest = +s0.rest, rx = done ? did(it) : [it.rx, s0.w ? s0.w + ' lb' : '', rest ? 'rest ' + (rest >= 60 ? Math.floor(rest / 60) + ':' + String(rest % 60).padStart(2, '0') : rest + ' s') : ''].filter(Boolean).join(' · '); return `<article class="ig-post">
       ${x ? `<button class="ig-media" type="button" data-ig="open" data-id="${esc(x.id)}" aria-label="Open ${esc(it.ex)}">${vid(showV(x))}<span class="ig-num">${k + 1}</span><span class="ig-cap"><span class="disp">${esc(it.ex)}</span><span class="ig-rx">${esc(rx)}</span></span></button>`
         : `<div class="ig-media" style="cursor:default">${vid(showV(null, it.ex))}<span class="ig-num">${k + 1}</span><span class="ig-cap"><span class="disp">${esc(it.ex)}</span><span class="ig-rx">${esc(rx)}</span></span></div>`}
@@ -363,6 +397,16 @@ function mobilityPane(c) {
       <div class="ig-row"><p class="ig-text" style="flex:1;padding-right:6px">${esc((x && x.cues) || d.cue)}</p><button class="ig-ic ig-check" type="button" data-ig="mob" data-n="${esc(d.n)}" aria-pressed="${on}" aria-label="${esc(d.n)} ${on ? 'done' : 'not done'}">${svg('check', false)}</button></div></article>`; }).join('')}
     <p class="ig-pad soft small" style="padding-bottom:30px">Move slowly and breathe. Ease off anything that pinches.</p>`;
 }
+
+/* The workout and nutrition cards sit in black and white and light up in full color while a finger is on them. */
+let litT = 0;
+function light(el, isOn) {
+  clearTimeout(litT);
+  if (!isOn) { litT = setTimeout(() => el.classList.remove('lit'), 350); return; }
+  document.querySelectorAll('.ig-bw.lit').forEach(n => { if (n !== el) n.classList.remove('lit'); }); el.classList.add('lit');
+}
+addEventListener('pointerdown', e => { const m = e.target.closest && e.target.closest('.ig-bw'); if (m) light(m, true); }, { passive: true });
+['pointerup', 'pointercancel'].forEach(n => addEventListener(n, () => { const m = document.querySelector('.ig-bw.lit'); if (m) light(m, false); }, { passive: true }));
 
 window.WLS = { briefing, on, TABS, paintTabs, wire, views: { home: homeView, call: callView, workouts: workoutsView, search: searchView, messages: messagesView, profile: profileView } };
 })();
