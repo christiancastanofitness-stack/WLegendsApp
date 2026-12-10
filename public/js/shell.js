@@ -274,6 +274,7 @@ function saveHeight(c, v) {
 function ageOf(c) { const q = c.intake || {}; if (+q.age) return +q.age; const b = q.birthday || q.dob || c.birthday; if (!b || !Date.parse(b)) return 0; const t = new Date(W().today()), d = new Date(b); let a = t.getFullYear() - d.getFullYear(); if (t < new Date(t.getFullYear(), d.getMonth(), d.getDate())) a--; return a > 0 && a < 110 ? a : 0; }
 /** Basal metabolic rate: the one the nutrition plan worked out, otherwise Mifflin St Jeor from weight, height, age and sex. */
 function bmrOf(c, w) {
+  if (+c.bmr) return Math.round(+c.bmr); /* a BMR the coach typed in wins */
   const N = window.WLNX, n = N && c.nutri ? N.nutri(c) : null, planned = n && n.plan && +n.plan.bmr ? Math.round(n.plan.bmr) : 0;
   const ht = heightOf(c), m = /^(\d+) ft (\d+)$/.exec(ht), age = ageOf(c), sex = String((c.intake || {}).sex || '').toLowerCase();
   /* the client's own current numbers come first, so the card moves when their weight does */

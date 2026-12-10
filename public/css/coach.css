@@ -65,3 +65,9 @@ body.cx #tabs .cx-tab .tl{display:block}
 .cx-todo{display:flex;flex-direction:column;gap:8px;margin:10px 10px 0}
 .cx-todo-b{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;background:#fff;color:#080808;border:0;border-radius:0;font:700 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-align:left;cursor:pointer}
 .cx-todo-b span{flex:1}
+
+/* double tap to edit on the client cards */
+.cx-tc{cursor:pointer;touch-action:manipulation}.cx-tc:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.cx-tc .cx-edin{font:inherit;background:rgba(8,8,8,.85);color:#fff;border:1px solid #fff;border-radius:0;padding:4px 8px;min-height:44px;font-size:16px;max-width:150px}
+.cx-tc .ig-tc-foot .cx-edin{max-width:100%;width:100%;margin:4px 0;text-align:center}
+.cx-tc select.cx-edin{max-width:100%;width:100%}
