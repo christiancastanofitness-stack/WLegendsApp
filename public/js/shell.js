@@ -185,6 +185,8 @@ const SUBNAMES = { nutrition: 'Nutrition', progress: 'Progress', body: 'Body', s
 /** The back bar on a screen you went into. */
 function subBar() {
   const v = $id('view'), k = W().tab; if (!v || !on() || isMain(k) || v.querySelector('.ig-subbar')) return;
+  /* the coach view has its own back buttons, so no extra bar there */
+  if (k === 'coach' || document.body.classList.contains('cx')) return;
   const h = v.querySelector('h1'), name = SUBNAMES[k] || (h ? h.textContent.trim() : '');
   v.insertAdjacentHTML('afterbegin', `<div class="ig-subbar"><button class="ig-ic" type="button" data-ig="subback" aria-label="Back">${svg('back', false, 24)}</button><strong>${esc(name)}</strong><span style="width:44px"></span></div>`);
 }
