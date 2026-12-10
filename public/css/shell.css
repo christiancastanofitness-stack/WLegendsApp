@@ -178,3 +178,4 @@ body.wl-calling{overflow:hidden}
 .ig-tc-stat:last-child{border-bottom:1px solid rgba(255,255,255,.7)!important}
 .ig-tc-stat small{flex-basis:100%;margin-bottom:2px}.ig-tc-stat b{font-size:clamp(26px,8vw,34px)!important}
 .ig-tc-stats{width:42%!important;max-width:none!important}.ig-tc-edit{width:62%}
+.ig-tc-stat,.ig-tc-stat:last-child{border:0!important;padding:5px 0!important}
