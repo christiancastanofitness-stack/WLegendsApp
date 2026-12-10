@@ -50,3 +50,18 @@ body.cx #tabs .cx-tab .tl{display:block}
 .cx-toolbody{padding-bottom:20px}
 #cxTriage{padding:0 16px}
 @media(prefers-reduced-motion:reduce){.cx-media{transition:none}}
+
+/* client feed cards: the same top card the client sees, plus what still needs building */
+.cx-feed .cx-card{border-top:0;margin:0 0 22px;background:#080808}
+.cx-tc{position:relative;display:block;width:100%;height:auto;aspect-ratio:3/5;max-height:720px;margin:0;overflow:hidden;background:#141414;color:#fff;text-align:left;isolation:isolate}
+.cx-tc .ig-me-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;z-index:0}
+.cx-tc-ini{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:0;font-size:140px;line-height:1;color:#2a2a2a}
+.cx-tc .ig-tc-top,.cx-tc .ig-tc-foot{display:block}
+.cx-tc-name{display:block;font-size:clamp(36px,11vw,54px);line-height:.92;text-transform:uppercase;padding-right:.06em}
+.cx-tc .ig-tc-stat{display:flex}.cx-tc .ig-tc-foot small,.cx-tc .ig-tc-foot strong{display:block}
+.cx-tc-why{display:block;margin:6px auto 0;max-width:34ch;font-size:13px;line-height:1.35}
+.cx-tc .ig-tc-prog{display:flex}
+.cx-swipewrap{position:relative;overflow:hidden;margin:0 10px}
+.cx-todo{display:flex;flex-direction:column;gap:8px;margin:10px 10px 0}
+.cx-todo-b{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;background:#fff;color:#080808;border:0;border-radius:0;font:700 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-align:left;cursor:pointer}
+.cx-todo-b span{flex:1}

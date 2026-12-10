@@ -121,24 +121,24 @@ fieldset{border:0;padding:0;margin:0 0 18px}legend{font-size:13px;color:var(--so
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft)}.stack td:empty{display:none}.pr{grid-template-columns:minmax(0,1fr) auto}.pr .track{grid-column:1/-1;order:3}.bar img{height:32px}.bar .who span{display:none}.when{grid-template-columns:72px minmax(0,1fr)}.row2{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}.mic.live .dot{animation:none}}
 </style>
-<link rel="stylesheet" href="css/extras.css?v=202612092344">
-<link rel="stylesheet" href="css/shell.css?v=202612092344">
-<link rel="stylesheet" href="css/coach.css?v=202612092344">
-<script src="js/extras.js?v=202612092344"></script>
-<script src="js/wearables.js?v=202612092344"></script>
-<script src="js/events.js?v=202612092344"></script>
-<script src="js/nutrition-data.js?v=202612092344"></script>
-<script src="js/nutrition.js?v=202612092344"></script>
-<script src="js/train.js?v=202612092344"></script>
-<script src="js/coach.js?v=202612092344"></script>
-<script src="js/exercise-data.js?v=202612092344"></script>
-<script src="js/exercise-library.js?v=202612092344"></script>
-<script src="js/builder.js?v=202612092344"></script>
-<script src="js/shell.js?v=202612092344"></script>
-<script src="js/voice.js?v=202612092344"></script>
-<script src="js/plan.js?v=202612092344"></script>
-<script src="js/bambam.js?v=202612092344"></script>
-<script src="js/calls.js?v=202612092344"></script>
+<link rel="stylesheet" href="css/extras.css?v=202612100005">
+<link rel="stylesheet" href="css/shell.css?v=202612100005">
+<link rel="stylesheet" href="css/coach.css?v=202612100005">
+<script src="js/extras.js?v=202612100005"></script>
+<script src="js/wearables.js?v=202612100005"></script>
+<script src="js/events.js?v=202612100005"></script>
+<script src="js/nutrition-data.js?v=202612100005"></script>
+<script src="js/nutrition.js?v=202612100005"></script>
+<script src="js/train.js?v=202612100005"></script>
+<script src="js/coach.js?v=202612100005"></script>
+<script src="js/exercise-data.js?v=202612100005"></script>
+<script src="js/exercise-library.js?v=202612100005"></script>
+<script src="js/builder.js?v=202612100005"></script>
+<script src="js/shell.js?v=202612100005"></script>
+<script src="js/voice.js?v=202612100005"></script>
+<script src="js/plan.js?v=202612100005"></script>
+<script src="js/bambam.js?v=202612100005"></script>
+<script src="js/calls.js?v=202612100005"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -650,7 +650,9 @@ function cxStatus(c) {
   return { food, foodOk: food === 'TODAY', intake: !!c.intake, assess: !!c.assess, week: wk, weeks: p ? (p.weeks || 12) : 0,
     prog: live ? p.name + ' · week ' + wk + ' of ' + (p.weeks || 12) : p ? 'Program drafted, waiting for you' : c.intake ? 'Intake done, build the program' : 'Signed up, intake not finished' };
 }
-function cxNeeds(c) { const s = cxStatus(c); let tri = false; try { tri = !!(window.WLC && WLC.assess(c).status !== 'On track'); } catch (e) {} return tri || !s.foodOk || !s.intake || !s.assess || !s.week; }
+function cxDiet(c) { const N = window.WLNX; try { const n = N ? N.nutri(c) : null; return !!(n && n.plan); } catch (e) { return false; } }
+function cxTodo(c) { const p = c.program, t = []; if (!p) t.push(['program', 'Still need to build program']); else if (!p.published) t.push(['program', 'Program drafted, approve it']); if (!cxDiet(c)) t.push(['nutrition', 'Still need to build diet']); return t; }
+function cxNeeds(c) { let tri = false; try { tri = !!(window.WLC && WLC.assess(c).status !== 'On track'); } catch (e) {} return tri || cxTodo(c).length > 0; }
 function cxFlags(s) {
   const f = (k, v, ok) => `<span class="cx-flag${ok ? '' : ' no'}"><small>${k}</small>${v}</span>`;
   return f('Food log', s.food, s.foodOk) + f('Intake', s.intake ? 'IN' : 'NOT IN', s.intake) + f('Assessment', s.assess ? 'DONE' : 'NOT DONE', s.assess);
@@ -661,10 +663,18 @@ function cxFeed() {
   const head = `<div class="cx-head"><div class="cx-hrow"><h1>Your Legends</h1><p class="soft small">${all.length} client${all.length === 1 ? '' : 's'} · ${need} need you</p></div>
     <div class="chips" role="group" aria-label="Show">${[['all', 'All'], ['attn', 'Needs attention']].map(([k, n]) => `<button class="chip" type="button" data-cx="filter" data-k="${k}" aria-pressed="${cFilter === k}">${n}</button>`).join('')}</div></div>`;
   if (!all.length) return `<div class="cx-feed">${head}<div class="cx-pad"><h2>No clients yet</h2><p class="soft" style="margin-top:8px">When someone taps Become a W Legend and finishes sign up, their card shows up here. Meanwhile, build your library and templates under Build.</p></div></div>`;
-  return `<div class="cx-feed">${head}${list.map(c => { const s = cxStatus(c); return `<article class="cx-card"><div class="cx-under" aria-hidden="true">Open profile</div>
-    <button class="cx-media" type="button" data-cx="open" data-id="${esc(c.id)}" aria-label="Open ${esc(c.name)}. Swipe right or tap.">${cxPic(c)}
-      <span class="cx-week disp">${s.week ? 'WEEK ' + s.week : 'NOT STARTED'}</span><span class="cx-swipe" aria-hidden="true">Swipe ${CX_NEXT}</span>
-      <span class="cx-cap"><span class="cx-name disp">${esc(c.name)}</span><span class="cx-prog">${esc(s.prog)}</span><span class="cx-flags">${cxFlags(s)}</span></span></button></article>`; }).join('') || '<p class="cx-pad soft">Everyone is on track.</p>'}
+  const facts = c => (window.WLS && WLS.cardFacts) ? WLS.cardFacts(c) : { w: null, ht: '', age: 0, bmr: 0, goal: '', why: '' };
+  const st = (label, val, unit) => `<span class="ig-tc-stat"><small>${label}</small><b class="disp">${val ? esc(val) : 'Add'}</b>${val && unit ? `<i>${unit}</i>` : ''}</span>`;
+  const warn = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5"/><path d="M12 18h.01"/></svg>';
+  return `<div class="cx-feed">${head}${list.map(c => { const s = cxStatus(c), F = facts(c), p = c.program, todo = cxTodo(c);
+    return `<article class="cx-card"><div class="cx-swipewrap"><div class="cx-under" aria-hidden="true">Open profile</div>
+    <button class="cx-media cx-tc ig-tc" type="button" data-cx="open" data-id="${esc(c.id)}" aria-label="Open ${esc(c.name)}. Swipe right or tap.">${c.avatar ? `<img class="ig-me-img" src="${esc(c.avatar)}" alt="" draggable="false">` : `<span class="cx-tc-ini disp" aria-hidden="true">${esc(initials(c.name))}</span>`}
+      <span class="ig-tc-frame" aria-hidden="true"></span>
+      <span class="ig-tc-top"><span class="cx-tc-name disp">${esc(c.name)}</span>
+        <span class="ig-tc-stats">${st('Weight', F.w ? String(F.w) : '', 'lb')}${st('Height', F.ht, '')}${st('Age', F.age ? String(F.age) : '', '')}${st('BMR', F.bmr ? Number(F.bmr).toLocaleString('en-US') : '', 'cal')}</span></span>
+      <span class="ig-tc-foot"><small>Goal</small><strong class="disp">${esc(F.goal || 'Not set yet')}</strong>${F.why ? `<span class="cx-tc-why">${esc(F.why)}</span>` : ''}
+        <span class="ig-tc-prog"><span>${p ? esc(p.name) : 'No program yet'}</span><span>${s.week ? 'Week ' + s.week + ' of ' + s.weeks : p ? 'Draft' : 'New Legend'}</span></span></span></button></div>
+    ${todo.length ? `<div class="cx-todo">${todo.map(([t, x]) => `<button class="cx-todo-b" type="button" data-cx="opentool" data-id="${esc(c.id)}" data-t="${t}">${warn}<span>${esc(x)}</span>${CX_NEXT}</button>`).join('')}</div>` : ''}</article>`; }).join('') || '<p class="cx-pad soft">Everyone is on track.</p>'}
     <p class="cx-end soft small">New clients land here when they finish sign up.</p></div>`;
 }
 function cxStats(c) {
@@ -818,6 +828,7 @@ $('#view').addEventListener('click', e => {
   const c = db.clients.find(c => c.id === coachClient), t = e.target.closest('button'); if (!t) return;
   if (t.dataset.cx) {
     const k = t.dataset.cx, go = () => { render(); window.scrollTo(0, 0); };
+    if (k === 'opentool') return openClient(t.dataset.id, t.dataset.t);
     if (k === 'open') { if (t.dataset.swiped) { delete t.dataset.swiped; return; } return openClient(t.dataset.id); }
     if (k === 'filter') { cFilter = t.dataset.k; return render(); }
     if (k === 'back') { if (rec) rec.stop(); cOpen = false; toolOpen = false; return go(); }

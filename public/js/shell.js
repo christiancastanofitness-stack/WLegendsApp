@@ -487,5 +487,10 @@ function mobilityPane(c) {
     <p class="ig-pad soft small" style="padding-bottom:30px">Move slowly and breathe. Ease off anything that pinches.</p>`;
 }
 
-window.WLS = { briefing, on, TABS, paintTabs, wire, views: { home: homeView, call: callView, workouts: workoutsView, search: searchView, messages: messagesView, profile: profileView } };
+/** The numbers on the client's top card, shared with the coach's client feed so both cards read the same. */
+function cardFacts(c) {
+  const w = weightOf(c), ht = heightOf(c), G = goalOf(c);
+  return { w, ht: ht ? (/ ft /.test(ht) ? ht.replace(' ft ', "'") + '"' : ht) : '', age: ageOf(c), bmr: bmrOf(c, w), goal: G.goal, why: G.why };
+}
+window.WLS = { cardFacts, briefing, on, TABS, paintTabs, wire, views: { home: homeView, call: callView, workouts: workoutsView, search: searchView, messages: messagesView, profile: profileView } };
 })();
