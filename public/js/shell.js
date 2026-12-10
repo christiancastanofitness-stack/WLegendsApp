@@ -128,6 +128,9 @@ document.addEventListener('click', e => {
   if (k === 'ask') { const x = D().exercise(id); openId = null; pane = null; draft = x ? `About ${x.name}: ` : ''; W().go('messages'); const i = $id('igMsg'); if (i) { i.focus(); i.setSelectionRange(draft.length, draft.length); } return; }
   if (k === 'start') { openId = null; pane = null; W().go('overview'); const s = document.querySelector(`[data-tr="pick"][data-i="${b.dataset.i}"]`); if (s && s.getAttribute('aria-pressed') !== 'true') s.click(); return; }
   if (k === 'day') { selDay = +b.dataset.w; return rerender(); }
+  if (k === 'review') { if (!reviewBusy) downloadReview(c, b.dataset.week); return; }
+  if (k === 'tx') { txEdit = true; rerender(); const i = $id('igTx'); if (i) i.focus(); return; }
+  if (k === 'txoff') { c.textReview = false; txEdit = false; W().save(); rerender(); W().toast('Texts stopped'); return; }
   if (k === 'ht') { hEdit = true; rerender(); const i = $id('igH'); if (i) { i.focus(); i.select(); i.addEventListener('blur', () => { if (hEdit) saveHeight(c, i.value); }); i.addEventListener('keydown', ev => { if (ev.key === 'Escape') { hEdit = false; rerender(); } }); } return; }
   if (k === 'wt') { wEdit = true; rerender(); const i = $id('igW'); if (i) { i.focus(); i.select(); i.addEventListener('blur', () => { if (wEdit) saveWeight(c, i.value); }); i.addEventListener('keydown', ev => { if (ev.key === 'Escape') { wEdit = false; rerender(); } }); } return; }
   if (k === 'avatar') { if (!W().previewing && W().pickAvatar) W().pickAvatar(c); return; }
@@ -138,6 +141,12 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => { if (!on()) return; if (e.target.id === 'igQ') { q = e.target.value; const pos = e.target.selectionStart; W().render(); const i = $id('igQ'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } if (e.target.id === 'igMsg') draft = e.target.value; });
 document.addEventListener('submit', e => {
+  if (e.target.closest('[data-ig-tx]')) {
+    e.preventDefault(); const c = W().current, i = $id('igTx'), ok = $id('igTxOk'), d = String(i && i.value || '').replace(/\D/g, '');
+    if (!c || !i) return; if (d.length < 10 || d.length > 15) { W().toast('Enter a full mobile number'); i.focus(); return; }
+    if (!ok || !ok.checked) { W().toast('Tick the box to get the texts'); return; }
+    c.phone = i.value.trim().slice(0, 20); c.textReview = true; txEdit = false; W().save(); rerender(); W().toast('You will get it every Sunday'); return;
+  }
   if (e.target.closest('[data-ig-ht]')) { e.preventDefault(); const c = W().current, i = $id('igH'); if (c && i && hEdit) saveHeight(c, i.value); return; }
   if (e.target.closest('[data-ig-wt]')) { e.preventDefault(); const c = W().current, i = $id('igW'); if (c && i && wEdit) saveWeight(c, i.value); return; }
   const f = e.target.closest('[data-ig-form]'); if (!f || !on()) return; e.preventDefault();
@@ -289,8 +298,39 @@ function homeView(c) {
     : card('workout', x ? vid(x) : `<img class="ig-cover" src="media/hype-reel-poster.jpg" alt="">`, day.done ? 'Done' : '', day.t, `${(day.items || []).length} exercises${day.done ? ' · logged with your coach' : day.n ? ' · ' + day.n : ''}`);
   return `<div class="ig-feed" id="igFeed">${hero}${strip}${heading}${work}
     ${card('nutrition', `<img class="ig-cover" src="${PX(NUTRI_COVER)}" alt="">`, 'Nutrition', 'Today\'s meals', M && M.plan ? `${fmtN(M.plan.kcal)} calories · ${Math.round(M.plan.p)} g protein` : M && M.review ? 'Your coach sets your numbers with you' : 'Set up your plan', thumbs)}
+    ${reviewCard(c)}
     <p class="ig-more soft small">If it doesn't challenge you, it doesn't change you.</p></div>${panel(c)}${sheet(c)}`;
 }
+/* ---------- week in review: a PDF of the week's training, to download here or get by text every Sunday ---------- */
+const isoD = d => d.toISOString().slice(0, 10);
+/** The week the review covers: this week on Sunday, otherwise the week just finished. */
+function reviewWeek() { const t = new Date(W().today() + 'T12:00:00Z'), dow = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - dow - (dow === 6 ? 0 : 7)); return isoD(t); }
+let txEdit = false, reviewBusy = false;
+const prettyPhone = v => { const d = String(v || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : String(v || ''); };
+function reviewCard(c) {
+  if (!prog(c) && !(c.workouts || []).length) return '';
+  const wk = reviewWeek(), a = new Date(wk + 'T12:00:00Z'), b = new Date(a); b.setUTCDate(a.getUTCDate() + 6);
+  const md = d => MONTHS[d.getUTCMonth()].slice(0, 3) + ' ' + d.getUTCDate(), on = c.textReview && c.phone;
+  const form = `<form class="ig-tx" data-ig-tx><label for="igTx">Mobile number</label><input id="igTx" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(323) 555 0100" value="${esc(c.phone || '')}" required>
+      <label class="ig-tx-ok"><input type="checkbox" id="igTxOk" required ${c.textReview ? 'checked' : ''}><span>Text me my week in review every Sunday. One text a week. Message and data rates may apply. Reply STOP to stop.</span></label>
+      <div class="ig-tx-row"><button class="btn" type="submit">Save</button>${on ? '<button class="btn ghost" type="button" data-ig="txoff">Stop texts</button>' : ''}</div></form>`;
+  return `<section class="ig-review" aria-labelledby="igRevT"><h2 class="ig-title disp" id="igRevT">Week in review</h2>
+    <div class="ig-pad"><p class="soft">${md(a)} to ${md(b)}. Every workout, set and weight from the week, as a PDF.</p>
+    <button class="btn ig-review-dl" type="button" data-ig="review" data-week="${wk}"${reviewBusy ? ' disabled' : ''}>${reviewBusy ? 'Making your PDF' : 'Download PDF'}</button>
+    ${txEdit ? form : on ? `<p class="ig-tx-on small">Texted to ${esc(prettyPhone(c.phone))} every Sunday evening. <button type="button" class="ig-link" data-ig="tx">Change</button></p>`
+      : `<p class="small"><button type="button" class="ig-link" data-ig="tx">Get it by text every Sunday</button></p>`}</div></section>`;
+}
+async function downloadReview(c, week) {
+  reviewBusy = true; rerender();
+  try {
+    const [R, f] = await Promise.all([import('./week-review.mjs'), fetch('fonts/anton-review.ttf').then(r => r.arrayBuffer())]);
+    const s = R.buildWeekReview(c, week, W().today()), url = URL.createObjectURL(new Blob([R.renderWeekReview(s, new Uint8Array(f))], { type: 'application/pdf' }));
+    const a = document.createElement('a'); a.href = url; a.download = `W Legends week in review ${s.from}.pdf`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) { W().toast('Could not make the PDF. Try again.'); }
+  reviewBusy = false; rerender();
+}
+
 /* ---------- calling your coach: the LemonSlice video version of each coach (js/calls.js runs the call) ---------- */
 function callView(c) {
   const C = window.WLCALL, list = C ? C.coaches(c) : [];

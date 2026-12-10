@@ -13,6 +13,8 @@
   "ai": { "binding": "AI" },
   // Keep variables added in the dashboard when a push redeploys
   "keep_vars": true,
+  // Sunday 7 pm Pacific (8 pm in summer): text clients their week in review
+  "triggers": { "crons": ["0 3 * * 1"] },
   "vars": { "COACH_EMAILS": "christiancastanofitness@gmail.com,matthew.tralli5@gmail.com" }
   // COACH_KEY is a secret: set it in the dashboard under Settings, Variables and Secrets
 }

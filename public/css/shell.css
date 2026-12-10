@@ -136,3 +136,11 @@ body.wl-calling{overflow:hidden}
 .ig-me-stats .ig-wt{display:flex;flex-direction:column;justify-content:space-between;gap:6px}
 .ig-me-stats .ig-wt small{display:flex;justify-content:space-between;gap:8px}.ig-me-stats .ig-wt small i{font-style:normal;color:#fff;text-decoration:underline;text-underline-offset:2px}
 .ig-rest:not(:has(.ig-pill)){padding-top:22px}
+/* home: week in review download and the text opt in */
+.ig-review{border-top:1px solid #2a2a2a;padding-bottom:18px}.ig-review .ig-pad p{margin:0 0 12px}
+.ig-review-dl{width:100%;margin-bottom:14px}.ig-link{background:none;border:0;padding:0;color:#fff;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ig-tx{display:grid;gap:10px;margin-top:6px}.ig-tx>label{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#d6d6d6}
+.ig-tx input[type=tel]{height:48px;background:#fff;color:#080808;border:0;border-radius:0;padding:0 12px;font:16px/1 inherit}
+.ig-tx-ok{display:flex;gap:10px;align-items:flex-start;text-transform:none!important;letter-spacing:0!important;font-weight:400!important;font-size:13px!important;line-height:1.4;color:#e6e6e6!important}
+.ig-tx-ok input{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:#fff}
+.ig-tx-row{display:flex;gap:8px}.ig-tx-row .btn{flex:1}.ig-tx-on{color:#e6e6e6}
