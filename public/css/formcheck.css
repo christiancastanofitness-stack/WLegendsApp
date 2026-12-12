@@ -1,0 +1,76 @@
+/* Form Check (js/formcheck.js): the live camera on the bottom bar and Check my form on Home.
+   Black and white like the rest of the app. The client's own video keeps its color; the skeleton on it is white with a black edge. */
+body.wl-fc-on{overflow:hidden}
+.wl-fc{position:fixed;inset:0;z-index:95;background:#080808;color:#fff;overflow-y:auto;overscroll-behavior:contain;padding-top:env(safe-area-inset-top)}
+.wl-fc.cam{overflow:hidden}
+.wl-fc [hidden]{display:none!important}
+.wl-fc-in{max-width:520px;min-height:100%;margin:0 auto;display:flex;flex-direction:column}
+.wl-fc-cam{height:100%;min-height:0}
+.wl-fc-h{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:6px;min-height:54px;padding:0 14px 0 4px;background:#080808;border-bottom:1px solid #2a2a2a}
+.wl-fc-h strong{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-fc-exp{display:inline-block;margin:0;padding:5px 10px;border:1px solid #fff;border-radius:999px;font-size:10px;font-weight:700;line-height:1;letter-spacing:.16em;text-transform:uppercase;color:#fff}
+.wl-fc-b{padding:20px 16px calc(28px + env(safe-area-inset-bottom))}
+.wl-fc-b h1{font-size:clamp(40px,12vw,54px);line-height:.95;margin:0 0 10px}
+.wl-fc-b h3{margin:24px 0 0;font-size:22px}
+.wl-fc-b .small{margin:10px 0 0}
+.wl-fc-lead{margin:0;font-size:16px;line-height:1.45}
+/* the four exercises: pills, white when picked */
+.wl-fc-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.wl-fc-chip{min-height:44px;padding:0 18px;border:1px solid #fff;border-radius:999px;background:none;color:#fff;font:700 13px/1 Inter,"Helvetica Neue",Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.wl-fc-chip[aria-pressed=true]{background:#fff;color:#080808}
+.wl-fc-chip:focus-visible,.wl-fc-rec:focus-visible,.ig-fc:focus-visible,.ig-dm:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.wl-fc-exname{margin:10px 0 0;font-size:14px;color:#b8b8b8}
+/* the setup card */
+.wl-fc-setup{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid #2a2a2a}
+.wl-fc-setup li{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;min-height:50px;border-bottom:1px solid #2a2a2a;font-size:15px;line-height:1.3}
+.wl-fc-setup b{font-size:22px;line-height:1;color:#8a8a8a}
+.wl-fc-cta{display:flex;flex-direction:column;gap:10px;margin:22px 0 4px}
+.wl-fc-cta .btn{width:100%;min-height:50px}
+.wl-fc-flag{margin:10px 0 0;padding:10px 12px;border:1px solid #fff;font-size:14px;line-height:1.4}
+/* the camera and the clip. The picture is letterboxed, never cropped, so a whole body in frame stays a whole body. */
+.wl-fc-stage{position:relative;flex:1 1 auto;min-height:0;background:#000;overflow:hidden}
+.wl-fc-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.wl-fc-stage canvas{position:absolute;left:0;top:0;pointer-events:none}
+.wl-fc-stage .mirror{transform:scaleX(-1)}
+.wl-fc-rev{flex:none;height:54vh;height:54svh;max-height:560px}
+.wl-fc-top{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;align-items:center;gap:6px;min-height:54px;padding:0 4px;background:rgba(8,8,8,.6)}
+.wl-fc-tag{flex:1;min-width:0;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-fc-tag i{font-style:normal;margin-left:10px;padding:4px 8px;border:1px solid #fff;border-radius:999px;font-size:9px;letter-spacing:.16em}
+.wl-fc-fps{flex:none;min-width:58px;text-align:right;font-size:12px;font-weight:700;letter-spacing:.1em;font-variant-numeric:tabular-nums}
+.wl-fc-banner{position:absolute;left:12px;right:12px;bottom:14px;z-index:2;margin:0;padding:11px 14px;background:#fff;color:#080808;font-size:14px;font-weight:700;line-height:1.3;text-align:center}
+.wl-fc-count{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;background:rgba(8,8,8,.4);font-size:min(52vw,240px);line-height:1;pointer-events:none}
+/* record */
+.wl-fc-bar{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:#080808;border-top:1px solid #2a2a2a}
+.wl-fc-time{font-size:13px;font-weight:700;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.wl-fc-hint{text-align:right;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#b8b8b8}
+.wl-fc-rec{width:72px;height:72px;padding:0;display:flex;align-items:center;justify-content:center;border:3px solid #fff;border-radius:999px;background:none;cursor:pointer}
+.wl-fc-rec i{display:block;width:54px;height:54px;border-radius:999px;background:#fff;transition:width .15s,height .15s,border-radius .15s}
+.wl-fc-rec[aria-pressed=true] i{width:26px;height:26px;border-radius:0}
+/* the five readings */
+.wl-fc-read{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#080808;border-top:1px solid #2a2a2a;border-bottom:1px solid #2a2a2a}
+.wl-fc-read>div{padding:10px 2px 9px;text-align:center;border-left:1px solid #2a2a2a}
+.wl-fc-read>div:first-child{border-left:0}
+.wl-fc-read small{display:block;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8a8a8a}
+.wl-fc-read .key small{color:#fff}
+.wl-fc-read b{display:block;margin-top:4px;height:28px;font-size:28px;line-height:28px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wl-fc-read b.none{font:700 10px/28px Inter,"Helvetica Neue",Arial,sans-serif;letter-spacing:.08em;color:#8a8a8a}
+.wl-fc-foot{flex:none;margin:0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));text-align:center}
+/* reading a clip */
+.wl-fc-prog{flex:none;display:flex;flex-direction:column;gap:10px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:#080808;border-top:1px solid #2a2a2a}
+.wl-fc-prog strong{font-size:26px;line-height:1}
+.wl-fc-prog .prog{margin:0;height:6px}.wl-fc-prog p{margin:0}
+/* playback: frame by frame */
+.wl-fc-scrub{display:grid;grid-template-columns:46px 46px minmax(0,1fr) 46px;align-items:center;gap:2px;padding:6px 6px 0}
+.wl-fc-scrub input[type=range]{-webkit-appearance:none;appearance:none;width:100%;min-height:0;height:44px;margin:0;padding:0;background:none;border:0;cursor:pointer}
+.wl-fc-scrub input[type=range]::-webkit-slider-runnable-track{height:2px;background:#5a5a5a}
+.wl-fc-scrub input[type=range]::-moz-range-track{height:2px;background:#5a5a5a}
+.wl-fc-scrub input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:28px;margin-top:-13px;background:#fff;border:0;border-radius:0}
+.wl-fc-scrub input[type=range]::-moz-range-thumb{width:14px;height:28px;background:#fff;border:0;border-radius:0}
+.wl-fc-pos{display:flex;justify-content:space-between;gap:12px;margin:0;padding:0 16px 10px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#b8b8b8;font-variant-numeric:tabular-nums}
+.wl-fc-facts{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #2a2a2a}
+.wl-fc-facts li{padding:12px 4px;text-align:center;border-left:1px solid #2a2a2a}.wl-fc-facts li:first-child{border-left:0}
+.wl-fc-facts b{display:block;font-size:28px;line-height:1}.wl-fc-facts span{display:block;margin-top:6px;font-size:11px;color:#b8b8b8}
+/* the camera tab on the bottom bar */
+body.ig #view:has(.wl-fc-land){max-width:520px;padding-left:0;padding-right:0;padding-top:0}
+.wl-fc-land .wl-fc-exp{margin-bottom:14px}
+@media (prefers-reduced-motion:reduce){.wl-fc-rec i{transition:none}}

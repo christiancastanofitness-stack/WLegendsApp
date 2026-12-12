@@ -27,6 +27,10 @@ The W Legends client and coach app. Plain HTML, CSS and JavaScript, no build ste
 | `public/js/exercise-data.js` | The 407 built in exercises |
 | `public/js/exercise-library.js` | **All exercise, workout and template data functions.** Connect a backend here |
 | `public/js/builder.js` | Coach exercise library, workout builder, template library |
+| `public/js/shell.js`, `css/shell.css` | The client's Instagram style layout: home, bottom bar, Workouts, Search, Messages, Profile |
+| `public/js/formcheck.js`, `css/formcheck.css` | **Form Check (experimental).** The camera on the bottom bar (live skeleton and joint angles) and Check my form on Home (film or upload a set, scrub it frame by frame). Step 1 only: no reps, rules, report or storage yet |
+| `public/js/form-pose.js` | Form Check's measuring: BlazePose landmarks in, joint angles out. Starter thresholds sit in `SETTINGS` at the top |
+| `tests/` | `node tests/form-pose.test.js` checks the Form Check measuring against a body built from known joint angles. Not part of the site |
 | `public/media/` | Photos and compressed event films |
 | `src/worker.js`, `src/api/` | The Cloudflare Worker: uploads, video streaming, the shared exercise library |
 | `wrangler.jsonc` | Cloudflare settings: site folder, storage bucket |

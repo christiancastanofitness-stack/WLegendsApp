@@ -1,6 +1,7 @@
 /* W Legends client portal: the Instagram style shell. On for every client.
    ?shell=off on the address brings the old layout back for this browser, ?shell=ig returns to this one. The coach view is untouched.
-   It only adds a home feed, a five tab bar at the bottom and thin Workouts, Search, Messages and Profile screens. Every
+   It only adds a home feed, a tab bar at the bottom and thin Workouts, Search, Messages and Profile screens. The camera on
+   the bar is Live Form Check (js/formcheck.js); Messages opens from the corner of the home card and from Profile. Every
    existing screen (Train and its session player, Nutrition, Progress, Events, Coaches, the builder) is still the one that
    opens; nothing here changes how they work or how anything is stored. Loads after js/builder.js. */
 (() => {
@@ -9,23 +10,24 @@ const W = () => window.WL, X = () => window.WLX, D = () => window.WLD, T = () =>
 const esc = v => W().esc(v), $id = id => document.getElementById(id), KEY = 'wl-shell';
 try { const q = new URLSearchParams(location.search).get('shell'); if (q === 'off') localStorage.setItem(KEY, 'off'); if (q === 'ig') localStorage.removeItem(KEY); } catch (e) {}
 const on = () => { try { return localStorage.getItem(KEY) !== 'off'; } catch (e) { return true; } };
-const TABS = [['home', 'Home'], ['call', 'Call your coach'], ['workouts', 'Workouts'], ['search', 'Search'], ['messages', 'Messages'], ['profile', 'Profile']];
+const TABS = [['home', 'Home'], ['call', 'Call your coach'], ['workouts', 'Workouts'], ['search', 'Search'], ['camera', 'Live form check'], ['profile', 'Profile']];
 const ICON = {
   home: '<path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z"/>',
   call: '<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
   workouts: '<rect x="3" y="3" width="18" height="18"/><path d="M3 8h18M8 3l3 5M14 3l3 5M10 11.5v6l5-3z"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
   messages: '<path d="M21 3L3 10l7 3 3 7zM10 13l5-5"/>',
+  camera: '<path d="M3 8h4l1.6-2.5h6.8L17 8h4v11.5H3z"/><circle cx="12" cy="13.4" r="3.6"/>',
   profile: '<circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c1.2-4.4 4.4-6.5 8.5-6.5s7.3 2.1 8.5 6.5z"/>',
   save: '<path d="M6 3h12v18l-6-5-6 5z"/>', play: '<path d="M7 4l13 8-13 8z"/>', ask: '<path d="M20.5 11.5a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1.4-4.6A8.5 8.5 0 1 1 20.5 11.5z"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', check: '<path d="M4 12l5 5L20 6"/>'
 };
 const svg = (k, fill, size = 26) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 /* which shell tab lights up for each screen of the app */
-const HOMEOF = { home: 'home', call: 'call', workouts: 'workouts', train: 'workouts', search: 'search', library: 'search', messages: 'messages', coaches: 'messages' };
+const HOMEOF = { home: 'home', call: 'call', workouts: 'workouts', train: 'workouts', search: 'search', library: 'search', camera: 'camera', messages: 'home' };
 function paintTabs(list, tab) {
   if (list !== TABS) return;
   const cur = HOMEOF[tab] || 'profile';
-  $id('tabs').innerHTML = TABS.map(([k, n]) => `<button class="tab" role="tab" data-k="${k}" aria-label="${n}" aria-selected="${k === cur}">${svg(k, k === cur && k !== 'search' && k !== 'workouts')}</button>`).join('');
+  $id('tabs').innerHTML = TABS.map(([k, n]) => `<button class="tab" role="tab" data-k="${k}" aria-label="${n}" aria-selected="${k === cur}">${svg(k, k === cur && k !== 'search' && k !== 'workouts' && k !== 'camera')}</button>`).join('');
 }
 
 /* ---------- data, read only from what the app already has ---------- */
@@ -85,7 +87,7 @@ function messagesView(c) {
 let draft = '';
 function profileView(c) {
   const p = prog(c), n = Object.keys(saved(c)).length, s = saved(c), list = D().exercises().filter(x => s[x.id]);
-  const links = [['train', 'Your plan', p ? `${p.name} · week ${p.week} of ${p.weeks}` : 'Your coach is building it'], ['progress', 'Progress', 'Body, strength and training log'], ['nutrition', 'Food log', 'Targets, meals and recipes'], ['coaches', 'Coaches', 'Your coach and booking'], ...((X().tabs || []).filter(t => t[0] === 'events').map(t => [t[0], t[1], 'W Legends events']))];
+  const links = [['train', 'Your plan', p ? `${p.name} · week ${p.week} of ${p.weeks}` : 'Your coach is building it'], ['messages', 'Messages', `Talk to Coach ${W().first(c.trainer || W().COACH.name)}`], ['progress', 'Progress', 'Body, strength and training log'], ['nutrition', 'Food log', 'Targets, meals and recipes'], ['coaches', 'Coaches', 'Your coach and booking'], ...((X().tabs || []).filter(t => t[0] === 'events').map(t => [t[0], t[1], 'W Legends events']))];
   return `<div class="ig-prof"><div class="ig-pad ig-who"><button class="ig-av disp" type="button" data-ig="avatar" aria-label="${c.avatar ? 'Change' : 'Add'} your profile photo" style="padding:0;overflow:hidden;cursor:pointer;color:#fff;background:#141414">${c.avatar ? `<img src="${esc(c.avatar)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">` : esc((c.name || '?').split(/\s+/).map(w => w[0]).slice(0, 2).join(''))}</button><div><h1 style="font-size:30px">${esc(c.name)}</h1><p class="soft small">Coached by ${esc(c.trainer || W().COACH.name)} · since ${W().fd(c.since)}</p>${c.avatar ? '' : '<p class="small" style="margin-top:4px">Tap the square to add your photo. Your coach sees it.</p>'}</div></div>
     <div class="ig-stats"><div><strong class="disp">${(c.workouts || []).length}</strong><span>workouts</span></div><div><strong class="disp">${p ? p.week + ' / ' + p.weeks : '0'}</strong><span>week</span></div><div><strong class="disp">${n}</strong><span>saved</span></div></div>
     <div class="list ig-pad">${links.map(([k, t, d]) => `<button class="ig-line" type="button" data-ig="go" data-k="${k}"><strong>${esc(t)}</strong><span class="soft small">${esc(d)}</span></button>`).join('')}</div>
@@ -181,7 +183,7 @@ function goBack() {
 }
 addEventListener('popstate', () => { if (!on()) return; if (pane) return closePane(); if (stack.length) restore(stack.pop()); });
 document.addEventListener('click', e => { if (e.target.closest('#tabs .tab')) stack.length = 0; }, true);
-const SUBNAMES = { nutrition: 'Nutrition', progress: 'Progress', body: 'Body', strength: 'Strength', training: 'Training log', photos: 'Photos', overview: 'Overview', program: 'Program', events: 'Events', wearables: 'Wearables', checkins: 'Check ins', week: 'This week' };
+const SUBNAMES = { messages: 'Messages', nutrition: 'Nutrition', progress: 'Progress', body: 'Body', strength: 'Strength', training: 'Training log', photos: 'Photos', overview: 'Overview', program: 'Program', events: 'Events', wearables: 'Wearables', checkins: 'Check ins', week: 'This week' };
 /** The back bar on a screen you went into. */
 function subBar() {
   const v = $id('view'), k = W().tab; if (!v || !on() || isMain(k) || v.querySelector('.ig-subbar')) return;
@@ -299,6 +301,16 @@ function intentOf(day) {
   const lead = names.slice(0, 2).join(' and '), rest = names.length - 2;
   return `Built around ${lead}${rest > 0 ? `, with ${rest} more ${rest === 1 ? 'move' : 'moves'} to finish the work` : ''}. Move with intent and own every rep.`;
 }
+/** Which Form Check exercise the day's workout points at, so Check my form opens on it: the first squat, lunge, hinge or push up in the day, by name. */
+function fcPick(day) {
+  for (const it of (day && day.items) || []) {
+    const n = String(it.ex || '').toLowerCase();
+    if (/push[\s-]?up/.test(n)) return 'pushup'; if (/lunge/.test(n)) return 'lunge';
+    if (/squat/.test(n) && !/split|pistol|jump|sissy/.test(n)) return 'squat';
+    if (/romanian|\brdl\b|hip hinge|good morning|deadlift/.test(n)) return 'hinge';
+  }
+  return '';
+}
 function homeView(c) {
   const p = prog(c), wk = p ? Math.max(1, Math.min(p.weeks || 12, p.start ? Math.floor((W().pd(W().today()) - W().pd(p.start)) / 864e5 / 7) + 1 : p.week || 1)) : 0;
   const day = todayDay(c), x = mediaOf(day), M = meals(c), sw = selW(), now = new Date(), w = weightOf(c), h = now.getHours();
@@ -319,7 +331,7 @@ function homeView(c) {
     : hEdit ? `<form class="ig-tc-edit" data-ig-ht><label for="igH">Your height, then Enter</label><input id="igH" type="text" maxlength="20" placeholder="Like 5 ft 10" value="${esc((c.intake || {}).height || '')}" autocomplete="off"></form>` : '';
   const hero = `<section class="ig-me ig-tc${dEdit ? ' is-editing' : ''}">${c.avatar ? `<img class="ig-me-img" src="${esc(c.avatar)}" alt="">` : `<button class="ig-me-ini" type="button" data-ig="avatar"><span class="disp">${ini}</span><small>Add your photo</small></button>`}
     <div class="ig-tc-frame" aria-hidden="true"></div>
-    <header class="ig-tc-top"><h1 class="disp">${esc(c.name)}</h1>
+    <header class="ig-tc-top"><button class="ig-dm" type="button" data-ig="go" data-k="messages" aria-label="Messages with your coach">${svg('messages', false, 22)}</button><h1 class="disp">${esc(c.name)}</h1>
       <div class="ig-tc-stats">${stat('wt', 'Weight', w ? String(w) : '', 'lb')}${stat('ht', 'Height', htTxt, '')}${stat('det', 'Age', age ? String(age) : '', '')}${stat('det', 'BMR', bmr ? fmtN(bmr) : '', 'cal')}</div>${editing}</header>
     <footer class="ig-tc-foot"><small>Goal</small><strong class="disp">${esc(G.goal || 'Set with your coach')}</strong>${G.why ? `<p>${esc(G.why)}</p>` : ''}
       <p class="ig-tc-prog"><span>${p ? esc(p.name) : 'Program on the way'}</span><span>${p ? 'Week ' + wk + ' of ' + (p.weeks || 12) : 'Your coach is building it'}</span></p></footer></section>`;
@@ -327,7 +339,7 @@ function homeView(c) {
   const strip = `<nav class="ig-week" aria-label="This week">${WD.map((n, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const today = i === wdNow(), rest = plan[i] < 0;
     return `<button type="button" data-ig="day" data-w="${i}" aria-pressed="${i === sw}" class="${today ? 'today' : ''}" aria-label="${n}${p ? (rest ? ', rest day' : ', ' + esc(p.days[plan[i]].t)) : ''}"><small>${n.slice(0, 3).toUpperCase()}</small><b class="disp">${d.getDate()}</b><i>${!rest && p && p.days[plan[i]].done ? 'Done' : today ? 'Today' : p && rest ? 'Rest' : ''}</i></button>`; }).join('')}</nav>`;
   const pill = sw === wdNow() ? "Today's workout" : WD[sw] + "'s workout";
-  const heading = p ? `<h2 class="ig-title disp">${pill}</h2>` : '';
+  const heading = p ? `<div class="ig-titlebar"><h2 class="ig-title disp"><span>${pill.split(' ')[0]}</span> <span>workout</span></h2><button class="ig-fc" type="button" data-fc-open="check" data-fc-pick="${fcPick(day)}">${svg('camera', false, 18)}<span>Check my form</span></button></div>` : '';
   const thumbs = M && M.items ? `<span class="ig-thumbs">${M.items.slice(0, 4).map(it => `<img src="${PX(DISH[it.r.id] || CATPIC[it.r.cat], 200)}" alt="">`).join('')}</span>` : '';
   const card = (k, media, pill, title, sub, extra = '') => `<article class="ig-post ig-card" data-swipe="${k}">
     <button class="ig-media ig-bw" type="button" data-ig="panel" data-k="${k}" aria-label="Open ${esc(title)}">${media}${pill ? `<span class="ig-pill">${pill}</span>` : ''}
@@ -495,5 +507,5 @@ function cardFacts(c) {
   const w = weightOf(c), ht = heightOf(c), G = goalOf(c);
   return { w, ht: ht ? (/ ft /.test(ht) ? ht.replace(' ft ', "'") + '"' : ht) : '', age: ageOf(c), bmr: bmrOf(c, w), goal: G.goal, why: G.why };
 }
-window.WLS = { cardFacts, briefing, on, TABS, paintTabs, wire, views: { home: homeView, call: callView, workouts: workoutsView, search: searchView, messages: messagesView, profile: profileView } };
+window.WLS = { cardFacts, briefing, on, TABS, paintTabs, wire, views: { home: homeView, call: callView, workouts: workoutsView, search: searchView, camera: c => window.WLFC ? window.WLFC.liveView(c) : '', messages: messagesView, profile: profileView } };
 })();

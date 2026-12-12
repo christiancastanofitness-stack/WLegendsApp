@@ -187,3 +187,15 @@ body.wl-calling{overflow:hidden}
 .ig-tc-det fieldset label{display:flex;align-items:center;gap:6px;margin:0;font-size:15px;font-weight:400;letter-spacing:0;text-transform:none}
 .ig-tc-det input[type=radio]{width:20px;height:20px;accent-color:#fff}
 .ig-tc.is-editing .ig-tc-foot{display:none}.ig-tc.is-editing .ig-tc-stats{display:none!important}.ig-tc-det{position:relative;z-index:4}
+/* home: Check my form sits beside the day's workout title, and Messages moved from the bottom bar to the corner of the card */
+.ig-titlebar{position:relative;padding:14px 16px 12px}
+.ig-titlebar .ig-title{padding:0}.ig-titlebar .ig-title span{display:block}
+/* the title always sits on two lines (the day, then WORKOUT), and the button lines up with the second, shorter one */
+.ig-fc{position:absolute;right:16px;bottom:11px;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border:1px solid #fff;border-radius:999px;background:none;color:#fff;font:700 12px/1 Inter,"Helvetica Neue",Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:background .12s,color .12s}
+.ig-fc:active{background:#fff;color:#080808}
+@media (hover:hover){.ig-fc:hover{background:#fff;color:#080808}}
+@media (max-width:380px){.ig-fc{gap:6px;padding:0 12px;font-size:11px}.ig-fc svg{width:16px;height:16px}}
+@media (max-width:340px){.ig-fc svg{display:none}}
+.ig-dm{position:absolute;top:18px;right:18px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;background:rgba(8,8,8,.45);border:1px solid rgba(255,255,255,.75);color:#fff;cursor:pointer}
+.ig-tc-top h1{padding-right:52px}
+#view:has(.ig-subbar) .ig-chat{height:calc(100dvh - 60px - 150px - 64px)}
