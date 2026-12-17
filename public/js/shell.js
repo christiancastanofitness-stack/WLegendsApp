@@ -234,7 +234,7 @@ const dishPic = r => PX(DISH[r.id] || CATPIC[r.cat] || NUTRI_COVER, 700);
 const WD = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const PAT = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 const wdNow = () => (new Date().getDay() + 6) % 7;
-let askedDet = false, selDay = null, wEdit = false, hEdit = false, dEdit = false;
+let askedDet = false, lastDay = null, selDay = null, wEdit = false, hEdit = false, dEdit = false;
 /** Which program day falls on each weekday. Days named for a weekday keep it, otherwise the usual spread for that many days. */
 function weekPlan(p) {
   const out = Array(7).fill(-1), named = p.days.map(d => WD.findIndex(w => new RegExp('\\b' + w.slice(0, 3), 'i').test((d.n || '') + ' ' + (d.day || ''))));
@@ -242,6 +242,14 @@ function weekPlan(p) {
   (PAT[Math.min(7, p.days.length)] || PAT[7]).forEach((w, i) => { out[w] = i; }); return out;
 }
 const selW = () => selDay == null ? wdNow() : selDay;
+/** The date of a weekday in this week, as yyyy-mm-dd. */
+function dateOfW(i) { const d = new Date(); d.setDate(d.getDate() - wdNow() + i); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+/** Trained on that date: a session logged in the app, or a day the coach logged into the program. */
+const trainedOn = (c, iso, day) => (c.workouts || []).some(w => w && w.d === iso) || !!(day && day.done && iso <= W().today());
+/** A short name for the calendar: the first part of the workout's title. */
+const shortT = t => { const s = String(t || '').split(/\s*[+&,/·]\s*|\s+x\s+/i)[0].trim(); return s.length > 9 ? s.slice(0, 8).trim() + '.' : s; };
+/* a new day since the screen last drew: start again on today, in the program week that holds it */
+setInterval(() => { if (lastDay && lastDay !== W().today() && W().current) W().render(); }, 60000);
 function selIx(c) { const p = prog(c); return p ? weekPlan(p)[selW()] : -1; }
 function todayDay(c) { const p = prog(c), i = selIx(c); return p && i >= 0 ? p.days[i] : null; }
 function mediaOf(day) { const x = day && (day.items || []).map(it => D().byName(it.ex)).find(v => v && v.videoUrl); return x || null; }
@@ -249,8 +257,8 @@ function meals(c) {
   const N = window.WLNX; if (!N) return null; const n = N.nutri(c);
   if (n.review) return { review: true }; if (!n.plan) return { none: true };
   const list = N.dayOptions(c); if (!list.length) return { none: true };
-  const doy = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 864e5), o = list[doy % list.length], slots = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Shake'];
-  const t = N.targetFor ? N.targetFor(n, W().today()) : n.plan;
+  const iso = dateOfW(selW()), at = new Date(iso + 'T12:00:00'), doy = Math.floor((at - new Date(at.getFullYear(), 0, 0)) / 864e5), o = list[doy % list.length], slots = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Shake'];
+  const t = N.targetFor ? N.targetFor(n, iso) : n.plan;
   return { plan: t, sv: o.sv, items: o.set.map((it, i) => it && { slot: slots[i], r: it.r, m: it.m, sv: o.sv }).filter(Boolean) };
 }
 /** The client's latest weight, from their weigh ins and their coach's check ins. */
@@ -312,7 +320,8 @@ function fcPick(day) {
   return '';
 }
 function homeView(c) {
-  const p = prog(c), wk = p ? Math.max(1, Math.min(p.weeks || 12, p.start ? Math.floor((W().pd(W().today()) - W().pd(p.start)) / 864e5 / 7) + 1 : p.week || 1)) : 0;
+  if (lastDay !== W().today()) { if (lastDay) selDay = null; lastDay = W().today(); if (window.WLroll && c.program) window.WLroll(c.program); }
+  const p = prog(c), wk = p ? Math.max(1, p.week || 1) : 0;
   const day = todayDay(c), x = mediaOf(day), M = meals(c), sw = selW(), now = new Date(), w = weightOf(c), h = now.getHours();
   const ini = esc((c.name || '?').split(/\s+/).map(v => v[0]).slice(0, 2).join(''));
   const ht = heightOf(c), G = goalOf(c), age = ageOf(c), bmr = bmrOf(c, w);
@@ -334,10 +343,10 @@ function homeView(c) {
     <header class="ig-tc-top"><button class="ig-dm" type="button" data-ig="go" data-k="messages" aria-label="Messages with your coach">${svg('messages', false, 22)}</button><h1 class="disp">${esc(c.name)}</h1>
       <div class="ig-tc-stats">${stat('wt', 'Weight', w ? String(w) : '', 'lb')}${stat('ht', 'Height', htTxt, '')}${stat('det', 'Age', age ? String(age) : '', '')}${stat('det', 'BMR', bmr ? fmtN(bmr) : '', 'cal')}</div>${editing}</header>
     <footer class="ig-tc-foot"><small>Goal</small><strong class="disp">${esc(G.goal || 'Set with your coach')}</strong>${G.why ? `<p>${esc(G.why)}</p>` : ''}
-      <p class="ig-tc-prog"><span>${p ? esc(p.name) : 'Program on the way'}</span><span>${p ? 'Week ' + wk + ' of ' + (p.weeks || 12) : 'Your coach is building it'}</span></p></footer></section>`;
+      <p class="ig-tc-prog"><span>${p ? esc(p.name) : 'Program on the way'}</span><span>${p ? 'Week ' + wk + ((+p.weeks || 0) > wk ? ' of ' + p.weeks : '') : 'Your coach is building it'}</span></p></footer></section>`;
   const plan = p ? weekPlan(p) : Array(7).fill(-1), mon = new Date(now); mon.setDate(now.getDate() - wdNow());
-  const strip = `<nav class="ig-week" aria-label="This week">${WD.map((n, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const today = i === wdNow(), rest = plan[i] < 0;
-    return `<button type="button" data-ig="day" data-w="${i}" aria-pressed="${i === sw}" class="${today ? 'today' : ''}" aria-label="${n}${p ? (rest ? ', rest day' : ', ' + esc(p.days[plan[i]].t)) : ''}"><small>${n.slice(0, 3).toUpperCase()}</small><b class="disp">${d.getDate()}</b><i>${!rest && p && p.days[plan[i]].done ? 'Done' : today ? 'Today' : p && rest ? 'Rest' : ''}</i></button>`; }).join('')}</nav>`;
+  const strip = `<nav class="ig-week" aria-label="This week">${WD.map((n, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const today = i === wdNow(), rest = plan[i] < 0, dd = p && !rest ? p.days[plan[i]] : null, did = dd && trainedOn(c, dateOfW(i), dd);
+    return `<button type="button" data-ig="day" data-w="${i}" aria-pressed="${i === sw}" class="${today ? 'today' : ''}${did ? ' done' : ''}" aria-label="${n} ${d.getDate()}${p ? (rest ? ', rest day' : ', ' + esc(dd.t) + (did ? ', done' : '')) : ''}"><small>${n.slice(0, 3).toUpperCase()}</small><b class="disp">${d.getDate()}</b><em>${dd ? esc(shortT(dd.t)) : p ? 'Rest' : ''}</em><i>${did ? 'Done' : today ? 'Today' : ''}</i></button>`; }).join('')}</nav>`;
   const pill = sw === wdNow() ? "Today's workout" : WD[sw] + "'s workout";
   const heading = p ? `<div class="ig-titlebar"><h2 class="ig-title disp"><span>${pill.split(' ')[0]}</span> <span>workout</span></h2><button class="ig-fc" type="button" data-fc-open="check" data-fc-pick="${fcPick(day)}">${svg('camera', false, 18)}<span>Check my form</span></button></div>` : '';
   const thumbs = M && M.items ? `<span class="ig-thumbs">${M.items.slice(0, 4).map(it => `<img src="${PX(DISH[it.r.id] || CATPIC[it.r.cat], 200)}" alt="">`).join('')}</span>` : '';
@@ -349,17 +358,17 @@ function homeView(c) {
     : `<article class="ig-post ig-card" data-swipe="workout">
       <button class="ig-media" type="button" data-ig="panel" data-k="workout" aria-label="Open ${esc(pill)}: ${esc(day.t)}">
         <video class="ig-cover" src="media/bambam-deadlift.mp4" poster="media/bambam-deadlift.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
-        ${day.done ? '<span class="ig-pill">Done</span>' : ''}<span class="ig-swipe" aria-hidden="true">Videos ${svg('next', false, 18)}</span>
+        ${trainedOn(c, dateOfW(sw), day) ? '<span class="ig-pill">Done</span>' : ''}<span class="ig-swipe" aria-hidden="true">Videos ${svg('next', false, 18)}</span>
         <span class="ig-cap ig-wo"><span class="disp">${esc(day.t)}</span><span class="ig-why">${esc(intentOf(day))}</span>
           <span class="ig-rx">${(day.items || []).length} exercises${day.done ? ' · logged with your coach' : ''}</span></span></button></article>`;
   return `<div class="ig-feed" id="igFeed">${hero}${strip}${heading}${work}
     ${M && M.plan ? `<article class="ig-post ig-card" data-swipe="nutrition">
-      <button class="ig-media ig-bw" type="button" data-ig="panel" data-k="nutrition" aria-label="Open today's meals: ${fmtN(M.plan.kcal)} calories, ${Math.round(M.plan.p)} g protein, ${Math.round(M.plan.f)} g fat, ${Math.round(M.plan.c)} g carbs">
+      <button class="ig-media ig-bw" type="button" data-ig="panel" data-k="nutrition" aria-label="Open ${selW() === wdNow() ? "today's" : WD[selW()] + "'s"} meals: ${fmtN(M.plan.kcal)} calories, ${Math.round(M.plan.p)} g protein, ${Math.round(M.plan.f)} g fat, ${Math.round(M.plan.c)} g carbs">
         <video class="ig-cover" src="media/bambam-kitchen.mp4" poster="media/bambam-kitchen.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
         <span class="ig-pill">Nutrition</span><span class="ig-swipe" aria-hidden="true">Meals ${svg('next', false, 18)}</span>
         <span class="ig-cap ig-macro"><small>Target calories</small><span class="disp ig-kcal">${fmtN(M.plan.kcal)}</span>
           <small>Macros</small><span class="ig-mac">${[['Protein', M.plan.p], ['Fats', M.plan.f], ['Carbs', M.plan.c]].map(([n, g]) => `<span><b class="disp">${Math.round(g)}<i>g</i></b><em>${n}</em></span>`).join('')}</span></span></button></article>`
-    : card('nutrition', `<video class="ig-cover" src="media/bambam-kitchen.mp4" poster="media/bambam-kitchen.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>`, 'Nutrition', 'Today\'s meals', M && M.plan ? `${fmtN(M.plan.kcal)} calories · ${Math.round(M.plan.p)} g protein` : M && M.review ? 'Your coach sets your numbers with you' : 'Set up your plan', thumbs)}
+    : card('nutrition', `<video class="ig-cover" src="media/bambam-kitchen.mp4" poster="media/bambam-kitchen.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>`, 'Nutrition', (selW() === wdNow() ? 'Today\'s' : WD[selW()] + '\'s') + ' meals', M && M.plan ? `${fmtN(M.plan.kcal)} calories · ${Math.round(M.plan.p)} g protein` : M && M.review ? 'Your coach sets your numbers with you' : 'Set up your plan', thumbs)}
     ${reviewCard(c)}
     <p class="ig-more soft small">If it doesn't challenge you, it doesn't change you.</p></div>${panel(c)}${sheet(c)}`;
 }
@@ -425,14 +434,14 @@ function setsReps(c, it) {
 function workoutPane(c) {
   const day = todayDay(c), i = selIx(c);
   if (!day) return `<div class="ig-pad ig-empty"><h2>Your program is on the way</h2><p>Your coach is building it. Explore the exercise library in Search while you wait.</p></div>`;
-  const done = day.done, did = it => setsReps(c, it);
+  const done = day.done, did = it => setsReps(c, it), trained = trainedOn(c, dateOfW(selW()), day);
   return `<div class="ig-pad ig-hero"><p class="soft small">${done ? 'Done · logged with ' + esc(W().first(done.by || 'your coach')) : esc(day.n || '')} · ${(day.items || []).length} exercises</p><h1>${esc(day.t)}</h1>${day.note ? `<p style="margin-top:8px">${esc(day.note)}</p>` : ''}
       <ol class="ig-plan" aria-label="Sets and reps for each exercise">${(day.items || []).map((it, k) => `<li><span class="disp">${k + 1}</span><strong>${esc(it.ex)}</strong><em>${esc(setsReps(c, it))}</em></li>`).join('')}</ol></div>
     ${(day.items || []).map((it, k) => { const x = D().byName(it.ex), s0 = (it.sets || [])[0] || {}, rest = +s0.rest, rx = done ? did(it) : [it.rx, s0.w ? s0.w + ' lb' : '', rest ? 'rest ' + (rest >= 60 ? Math.floor(rest / 60) + ':' + String(rest % 60).padStart(2, '0') : rest + ' s') : ''].filter(Boolean).join(' · '); return `<article class="ig-post">
       ${x ? `<button class="ig-media" type="button" data-ig="open" data-id="${esc(x.id)}" aria-label="Open ${esc(it.ex)}">${vid(showV(x))}<span class="ig-num">${k + 1}</span><span class="ig-cap"><span class="disp">${esc(it.ex)}</span><span class="ig-rx">${esc(rx)}</span></span></button>`
         : `<div class="ig-media" style="cursor:default">${vid(showV(null, it.ex))}<span class="ig-num">${k + 1}</span><span class="ig-cap"><span class="disp">${esc(it.ex)}</span><span class="ig-rx">${esc(rx)}</span></span></div>`}
       ${it.note ? `<p class="ig-text"><strong>Coach:</strong> ${esc(it.note)}</p>` : ''}${x ? `<p class="ig-text">${esc(capOf(x))}</p>` : ''}</article>`; }).join('')}
-    ${done ? '' : `<div class="ig-stick"><button class="btn" type="button" data-ig="start" data-i="${i}">Start workout</button></div>`}`;
+    ${done || trained || selW() < wdNow() ? '' : `<div class="ig-stick"><button class="btn" type="button" data-ig="start" data-i="${i}">Start workout</button></div>`}`;
 }
 let recipe = null;
 function nutritionPane(c) {
@@ -442,7 +451,7 @@ function nutritionPane(c) {
   const P = M.plan, mac = [['Protein', P.p], ['Carbs', P.c], ['Fat', P.f]];
   return `<div class="ig-pad ig-hero"><p class="soft small">${P.train === false ? 'Rest day targets' : P.train ? 'Training day targets' : 'Daily targets'}</p><h1>${fmtN(P.kcal)} calories</h1>
       <div class="ig-macros">${mac.map(([l, g]) => `<div><strong class="disp">${Math.round(g || 0)} g</strong><span>${l}</span></div>`).join('')}</div></div>
-    <h2 class="ig-pad ig-sub">Today's meals</h2>
+    <h2 class="ig-pad ig-sub">${selW() === wdNow() ? "Today's" : WD[selW()] + "'s"} meals</h2>
     ${M.items.map(it => `<article class="ig-post"><button class="ig-media ig-sq" type="button" data-ig="recipe" data-id="${esc(it.r.id)}" aria-label="Open the ${esc(it.r.t)} recipe"><img class="ig-cover" src="${dishPic(it.r)}" alt="${esc(it.r.t)}" loading="lazy"><span class="ig-pill">${esc(it.slot)}</span>
       <span class="ig-cap"><span class="disp">${esc(it.r.t)}</span><span class="ig-rx">${fmtN(it.m.k * it.sv)} cal · ${Math.round(it.m.p * it.sv)} g protein · ${it.r.min} min</span></span></button></article>`).join('')}
     ${M.sv !== 1 ? `<p class="ig-pad soft small">Make each meal ${M.sv} of a serving to land on your numbers.</p>` : ''}
